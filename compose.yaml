@@ -31,5 +31,16 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
 
+  worker:
+    build: ./apps/api
+    command: ["python", "-m", "app.workers.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://ll_worker:${DB_WORKER_PASSWORD}@postgres:5432/locallead
+      WORKER_DATABASE_URL: postgresql+psycopg://ll_worker:${DB_WORKER_PASSWORD}@postgres:5432/locallead
+    restart: on-failure
+    depends_on:
+      api: {condition: service_started}
+
 volumes:
   pgdata:

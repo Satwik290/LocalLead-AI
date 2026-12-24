@@ -1,7 +1,10 @@
 """The background process: takes one lead at a time from the queue and researches it."""
 
 import logging
+import os
+import socket
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -10,8 +13,10 @@ from sqlalchemy import text
 
 from app.core.database import worker_engine, workspace_session
 from app.integrations.llm.base import BudgetReached, QuotaExhausted, RateLimited
+from app.integrations.llm.factory import make_llm
 from app.models import Business, Execution, Job, Lead
 from app.modules import runs
+from app.modules.research.fetcher import SafeFetcher
 from app.workers.events import emit
 from app.workflows.lead_workflow import Deps, run_lead
 
@@ -105,3 +110,22 @@ def run_once(deps: Deps, worker_id: str) -> bool:
         return False
     process(claim, deps, worker_id)
     return True
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    worker_id = f"{socket.gethostname()}-{os.getpid()}"
+    llm = make_llm()
+    log.info("worker %s ready", worker_id)
+    while True:
+        try:
+            # A new fetcher per job, so robots.txt answers are never stale.
+            if not run_once(Deps(llm=llm, fetcher=SafeFetcher()), worker_id):
+                time.sleep(1)
+        except Exception:
+            log.exception("could not take work from the queue")
+            time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()
