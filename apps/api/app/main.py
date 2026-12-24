@@ -1,6 +1,9 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api.v1 import auth
+from app.core.config import get_settings
 from app.core.database import engine
 
 health = APIRouter()
@@ -15,5 +18,15 @@ def read_health():
 
 def create_app() -> FastAPI:
     app = FastAPI(title="LocalLead AI")
-    app.include_router(health, prefix="/api/v1")
+
+    @app.middleware("http")
+    async def same_origin_only(request: Request, call_next):
+        # Cookies are sent automatically, so changes must come from our own web app.
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            if request.headers.get("origin") != get_settings().web_origin:
+                return JSONResponse({"detail": "Wrong origin"}, status_code=403)
+        return await call_next(request)
+
+    for router in (health, auth.router):
+        app.include_router(router, prefix="/api/v1")
     return app

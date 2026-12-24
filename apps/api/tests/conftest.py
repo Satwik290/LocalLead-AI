@@ -81,3 +81,22 @@ def ws_a():
 @pytest.fixture
 def ws_b():
     return make_workspace("B")
+
+
+PASSWORD = "correct horse battery"
+
+
+def register(client, email="a@example.com", password=PASSWORD, country="IN"):
+    return client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "country": country},
+    )
+
+
+@pytest.fixture
+def logged_in(client):
+    r = register(client)
+    assert r.status_code == 201, r.text
+    client.workspace_id = uuid.UUID(r.json()["workspace"]["id"])
+    client.user_id = uuid.UUID(r.json()["user"]["id"])
+    return client
