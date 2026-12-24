@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     worker_database_url: str = "postgresql+psycopg://ll_worker@127.0.0.1:5433/locallead"
     migration_database_url: str = "postgresql+psycopg://ll_owner@127.0.0.1:5433/locallead"
 
+    llm_api_key: str = ""
+    llm_model: str = "gemini-3.8-flash"
+    llm_min_interval_seconds: float = 6
+    # Google's paid prices from 1 January 2027, used for estimates on the free tier too.
+    llm_input_usd_per_mtok: float = 1.50
+    llm_output_usd_per_mtok: float = 7.50
+
     @model_validator(mode="after")
     def _strong_secret_outside_development(self):
         if self.app_env != "development" and len(self.secret_key) < 32:

@@ -145,3 +145,64 @@ def foreign_service(ws_b):
         s.add(row)
         s.flush()
         return row.id
+
+
+def make_run(ws, budget="2.00", leads=1, **lead_fields):
+    """A campaign run with one queued job per lead, built directly in the database."""
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from app.core.database import workspace_session
+    from app.models import Campaign, Execution, Job, ServiceProfile
+    from app.modules.leads.importer import LeadRow, add_lead
+
+    with workspace_session(ws) as s:
+        service = ServiceProfile(
+            workspace_id=ws,
+            name="Booking websites",
+            description="Websites with online booking for hotels",
+            target_industries=["hotel"],
+            coverage=["Puri"],
+            problems_solved=["bookings only by phone"],
+        )
+        s.add(service)
+        s.flush()
+        campaign = Campaign(
+            workspace_id=ws,
+            name="Puri hotels",
+            city="Puri",
+            categories=["hotel"],
+            service_profile_id=service.id,
+            budget_usd=Decimal(budget),
+        )
+        s.add(campaign)
+        s.flush()
+        execution = Execution(
+            workspace_id=ws,
+            campaign_id=campaign.id,
+            status="RUNNING",
+            budget_usd=Decimal(budget),
+            total=leads,
+        )
+        s.add(execution)
+        s.flush()
+        lead_ids, job_ids = [], []
+        for n in range(leads):
+            row = LeadRow(
+                **({"name": f"Hotel {'ABCDEFGHIJ'[n] * 6}", "city": "Puri"} | lead_fields)
+            )
+            lead_ids.append(add_lead(s, campaign.id, row, "csv").lead_id)
+            job = Job(workspace_id=ws, execution_id=execution.id, lead_id=lead_ids[-1])
+            s.add(job)
+            s.flush()
+            job_ids.append(job.id)
+        return SimpleNamespace(
+            workspace_id=ws,
+            service_id=service.id,
+            campaign_id=campaign.id,
+            execution_id=execution.id,
+            lead_id=lead_ids[0],
+            lead_ids=lead_ids,
+            job_id=job_ids[0],
+            job_ids=job_ids,
+        )
