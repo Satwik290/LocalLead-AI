@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label businesses</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { border: 1px solid #ccc; border-radius: .5rem; margin: .8rem 0; }
+  label { margin-right: 1rem; white-space: nowrap; }
+  button { padding: .4rem .9rem; margin-right: .5rem; }
+  .box { background: #f4f4f4; border-radius: .5rem; padding: .6rem .8rem; }
+  a { overflow-wrap: anywhere; }
+</style>
+<h1>Label businesses</h1>
+<p class="box"><b>Service being sold:</b> website design and development, with online enquiry,
+booking or ordering. Judge each business as a possible customer of this service only.</p>
+<p><label>Load businesses.csv <input type="file" id="file" accept=".csv"></label></p>
+<form id="form" hidden>
+  <p id="progress"></p>
+  <h2 id="name"></h2>
+  <p id="about"></p>
+  <p id="site"></p>
+  <fieldset>
+    <legend><b>Fit</b> — is this the kind of business the service is for?</legend>
+    <label><input type="radio" name="fit" value="low"> Low</label>
+    <label><input type="radio" name="fit" value="medium"> Medium</label>
+    <label><input type="radio" name="fit" value="high"> High</label>
+  </fieldset>
+  <fieldset>
+    <legend><b>Opportunity</b> — is there a visible need you could fill?</legend>
+    <label><input type="radio" name="opportunity" value="low"> Low</label>
+    <label><input type="radio" name="opportunity" value="medium"> Medium</label>
+    <label><input type="radio" name="opportunity" value="high"> High</label>
+  </fieldset>
+  <fieldset>
+    <legend><b>Status</b> — what would you do with it?</legend>
+    <label><input type="radio" name="status" value="QUALIFIED"> Contact it</label>
+    <label><input type="radio" name="status" value="POTENTIAL"> Maybe later</label>
+    <label><input type="radio" name="status" value="NOT_QUALIFIED"> Skip it</label>
+    <label><input type="radio" name="status" value="NEEDS_REVIEW"> Cannot tell</label>
+  </fieldset>
+  <button type="button" id="back">Back</button>
+  <button type="button" id="next">Next</button>
+  <button type="button" id="export">Export labels.csv</button>
+</form>
+<script>
+"use strict";
+const KEY = "locallead-labels";
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+let state = JSON.parse(localStorage.getItem(KEY) || "null");
+
+function parse(text) {
+  const rows = [[""]];
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    const row = rows[rows.length - 1];
+    if (quoted && c === '"' && text[i + 1] === '"') { row[row.length - 1] += '"'; i++; }
+    else if (c === '"') quoted = !quoted;
+    else if (!quoted && c === ",") row.push("");
+    else if (!quoted && c === "\n") rows.push([""]);
+    else if (quoted || c !== "\r") row[row.length - 1] += c;
+  }
+  const [head, ...body] = rows.filter((r) => r.join("") !== "");
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h.replace("\ufeff", ""), r[i] ?? ""])));
+}
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const done = (l) => l && l.fit && l.opportunity && l.status;
+
+function show() {
+  const b = state.businesses[state.at];
+  const count = state.businesses.filter((x) => done(state.labels[x.id])).length;
+  $("progress").textContent = `${state.at + 1} of ${state.businesses.length} · ${count} labelled`;
+  $("name").textContent = b.name;
+  $("about").textContent = `${b.city} · ${b.category}`;
+  $("site").replaceChildren("No website is listed. Search for the business if you wish.");
+  if (/^https?:\/\//.test(b.website)) {
+    const a = document.createElement("a");
+    Object.assign(a, { href: b.website, textContent: b.website, target: "_blank", rel: "noopener noreferrer" });
+    $("site").replaceChildren(a);
+  }
+  form.reset();
+  for (const [field, value] of Object.entries(state.labels[b.id] || {})) form.elements[field].value = value;
+  form.hidden = false;
+}
+
+$("file").addEventListener("change", async (e) => {
+  const businesses = parse(await e.target.files[0].text());
+  state = { businesses, labels: state?.labels || {}, at: 0 };
+  save();
+  show();
+});
+form.addEventListener("change", (e) => {
+  const id = state.businesses[state.at].id;
+  state.labels[id] = { ...state.labels[id], [e.target.name]: e.target.value };
+  save();
+  show();
+});
+function move(by) {
+  state.at = Math.min(Math.max(state.at + by, 0), state.businesses.length - 1);
+  save();
+  show();
+}
+$("back").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
+$("export").addEventListener("click", () => {
+  const lines = state.businesses
+    .filter((b) => done(state.labels[b.id]))
+    .map((b) => [b.id, state.labels[b.id].fit, state.labels[b.id].opportunity, state.labels[b.id].status].join(","));
+  const blob = new Blob([["id,fit,opportunity,status", ...lines, ""].join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "labels.csv";
+  a.click();
+});
+if (state) show();
+</script>
+</html>
