@@ -17,6 +17,7 @@ export default function CampaignPage() {
   const duplicates = useLoad<Schema<"DuplicateOut">[]>("/duplicates");
   const [problem, setProblem] = useState("");
   const [added, setAdded] = useState("");
+  const [mergeProblem, setMergeProblem] = useState("");
 
   const reload = () => {
     leads.reload();
@@ -39,8 +40,13 @@ export default function CampaignPage() {
   }
 
   async function resolve(flag: string, action: "merge" | "keep") {
-    await api(`/duplicates/${flag}/resolve`, { method: "POST", body: { action } });
-    reload();
+    try {
+      await api(`/duplicates/${flag}/resolve`, { method: "POST", body: { action } });
+      setMergeProblem("");
+      reload();
+    } catch (e) {
+      setMergeProblem((e as Error).message);
+    }
   }
 
   if (!campaign.data) return <Problem message={campaign.error} />;
@@ -67,6 +73,7 @@ export default function CampaignPage() {
       {!!duplicates.data?.length && (
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">Possible duplicates</h2>
+          <Problem message={mergeProblem} />
           {duplicates.data.map((d) => (
             <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
               <span>
@@ -79,7 +86,7 @@ export default function CampaignPage() {
         </section>
       )}
 
-      <RunProgress campaignId={id} onChange={leads.reload} />
+      <RunProgress campaignId={id} budget={campaign.data.budget_usd} onChange={leads.reload} />
 
       <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Leads</h2>

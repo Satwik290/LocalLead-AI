@@ -871,6 +871,8 @@ export interface components {
         };
         /** ScoreOut */
         ScoreOut: {
+            /** Campaign Name */
+            campaign_name: string;
             /** Total */
             total: number;
             /** Fit */

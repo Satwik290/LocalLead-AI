@@ -64,7 +64,7 @@ class LeadState(TypedDict, total=False):
     website_status: str
     home_url: str | None
     step: int
-    started: float
+    spent: float
     finished: bool
     notes: list[str]
 
@@ -290,7 +290,6 @@ def start(state: LeadState, deps: Deps) -> LeadState:
         "website_status": status,
         "home_url": home_url,
         "step": 0,
-        "started": deps.clock(),
         "finished": status != "read",
         "notes": [],
     }
@@ -325,7 +324,7 @@ def _next_step(state: LeadState, deps: Deps) -> AgentStep:
 
 
 def decide(state: LeadState, deps: Deps) -> LeadState:
-    if deps.clock() - state["started"] > MAX_SECONDS:
+    if state["spent"] > MAX_SECONDS:
         return {"finished": True}
     try:
         _next_step(state, deps)
@@ -500,7 +499,11 @@ def score(state: LeadState, deps: Deps) -> LeadState:
 
 def _node(fn):
     def node(state: LeadState, runtime: Runtime[Deps]):
+        began = runtime.context.clock()
         update = fn(state, runtime.context)
+        if fn in (start, decide, act):
+            # Only time inside a node counts, so a pause or a crash uses none of the allowance.
+            update["spent"] = state.get("spent", 0.0) + runtime.context.clock() - began
         runtime.context.after_node(fn.__name__)
         return update
 

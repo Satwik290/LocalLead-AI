@@ -65,6 +65,7 @@ record evidence, then judge and score. Choices worth explaining:
 - No cancel button, run history screen, drafts, approvals or business discovery yet.
 - The AI cost shown is an estimate from list prices.
 - A run researches only leads that have no score in that campaign yet.
+- Duplicates cannot be merged while research on either one is unfinished.
 - One worker handles one lead at a time.
 - The masking is pattern-based and can miss unusual ways of writing contacts.
 

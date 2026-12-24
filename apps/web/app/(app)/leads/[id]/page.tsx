@@ -48,6 +48,7 @@ export default function LeadPage() {
       {!score && <p>Not researched yet. Start research from its campaign.</p>}
       {score && (
         <>
+          <p className="text-sm text-muted-foreground">Scored for: {score.campaign_name}</p>
           <p className="text-sm">
             Fit {score.fit} · Opportunity {score.opportunity} · Relevance {score.relevance} ·
             Confidence {score.confidence}

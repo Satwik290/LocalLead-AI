@@ -10,7 +10,7 @@ from sqlalchemy import select
 from app.api.common import get_owned
 from app.core.database import workspace_session
 from app.core.security import Context, current_context
-from app.models import Evidence, Lead, LeadScore
+from app.models import Campaign, Evidence, Lead, LeadScore
 from app.workflows.lead_workflow import confirm_no_website
 
 router = APIRouter()
@@ -38,6 +38,7 @@ class ReasonOut(BaseModel):
 
 
 class ScoreOut(BaseModel):
+    campaign_name: str
     total: float
     fit: float
     opportunity: float
@@ -55,7 +56,7 @@ class ResearchOut(BaseModel):
     evidence: list[EvidenceOut]
 
 
-def _score_out(row: LeadScore) -> ScoreOut:
+def _score_out(row: LeadScore, campaign_name: str) -> ScoreOut:
     choices = row.snapshot["choices"]
     answers = row.snapshot["answers"]
     reasons, missing = [], []
@@ -76,6 +77,7 @@ def _score_out(row: LeadScore) -> ScoreOut:
                 )
             )
     return ScoreOut(
+        campaign_name=campaign_name,
         total=row.total,
         fit=row.fit,
         opportunity=row.opportunity,
@@ -107,7 +109,7 @@ def research(lead_id: uuid.UUID, context: Context = Depends(current_context)) ->
             .order_by(Evidence.created_at, Evidence.dedupe_key)
         ).all()
         return ResearchOut(
-            score=_score_out(row),
+            score=_score_out(row, s.get(Campaign, row.campaign_id).name),
             evidence=[EvidenceOut.model_validate(e, from_attributes=True) for e in found],
         )
 

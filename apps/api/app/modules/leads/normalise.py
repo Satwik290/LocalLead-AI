@@ -16,6 +16,8 @@ SHARED_DOMAINS = {
     "facebook.com", "fb.com", "instagram.com", "linkedin.com", "x.com", "twitter.com",
     "youtube.com", "youtu.be", "whatsapp.com", "wa.me", "justdial.com", "indiamart.com",
     "zomato.com", "swiggy.com", "booking.com", "makemytrip.com", "linktr.ee", "g.page",
+    "goo.gl", "bit.ly", "fb.me", "t.me", "business.site", "oyorooms.com", "agoda.com",
+    "goibibo.com", "sulekha.com",
 }  # fmt: skip
 SHARED_NAMES = {"google", "tripadvisor"}  # many country endings
 
@@ -77,6 +79,7 @@ def normalise_website(s: str | None) -> Website:
     domain = f"{found.domain}.{found.suffix}"
     netloc = host if port is None else f"{host}:{port}"
     url = urlunsplit((parts.scheme.lower(), netloc, parts.path, parts.query, ""))
-    if domain in SHARED_DOMAINS or found.domain in SHARED_NAMES:
+    # business.site is in the private suffix list, so it shows up as the suffix.
+    if domain in SHARED_DOMAINS or found.suffix in SHARED_DOMAINS or found.domain in SHARED_NAMES:
         return Website(url, None, "shared")
     return Website(url, domain, "own")

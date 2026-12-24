@@ -93,14 +93,19 @@ class Resolution(BaseModel):
     action: Literal["merge", "keep"]
 
 
-def lead_out(session: Session, lead: Lead) -> LeadOut:
+def lead_out(session: Session, lead: Lead, campaign_id: uuid.UUID | None = None) -> LeadOut:
     business = session.get(Business, lead.business_id)
-    score = session.scalars(
-        select(LeadScore.total)
-        .where(LeadScore.lead_id == lead.id)
-        .order_by(LeadScore.created_at.desc(), LeadScore.revision.desc())
-        .limit(1)
+    scores = select(LeadScore.total, LeadScore.status).where(LeadScore.lead_id == lead.id)
+    if campaign_id:
+        scores = scores.where(LeadScore.campaign_id == campaign_id)
+    newest = session.execute(
+        scores.order_by(LeadScore.created_at.desc(), LeadScore.revision.desc()).limit(1)
     ).first()
+    score, status = newest if newest else (None, None)
+    if campaign_id:
+        qualification = status or "UNREVIEWED"
+    else:
+        qualification = lead.qualification
     return LeadOut(
         id=lead.id,
         name=business.name,
@@ -113,7 +118,7 @@ def lead_out(session: Session, lead: Lead) -> LeadOut:
         address=lead.address,
         size=lead.size,
         status=lead.status,
-        qualification=lead.qualification,
+        qualification=qualification,
         created_at=lead.created_at,
         score=score,
     )
@@ -208,7 +213,8 @@ def read_all(
             CampaignLead.campaign_id == campaign_id
         )
     with workspace_session(context.workspace_id) as s:
-        rows = [lead_out(s, lead) for lead in s.scalars(query.order_by(Lead.created_at, Lead.id))]
+        found = s.scalars(query.order_by(Lead.created_at, Lead.id))
+        rows = [lead_out(s, lead, campaign_id) for lead in found]
     return sorted(rows, key=lambda r: -1 if r.score is None else r.score, reverse=True)
 
 
@@ -249,4 +255,7 @@ def resolve(
         if body.action == "keep":
             flag.status = "kept"
             return
-        importer.merge_leads(s, s.get(Lead, flag.other_lead_id), s.get(Lead, flag.lead_id))
+        try:
+            importer.merge_leads(s, s.get(Lead, flag.other_lead_id), s.get(Lead, flag.lead_id))
+        except importer.ResearchRunning as e:
+            raise HTTPException(409, str(e)) from None

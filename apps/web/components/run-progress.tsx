@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Problem } from "@/components/field";
+import { Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { api, type Schema } from "@/lib/api";
 import { label } from "@/lib/format";
@@ -10,7 +10,10 @@ import { useLoad } from "@/lib/use-load";
 const EVENTS = ["lead_started", "page_read", "evidence_rejected", "lead_scored", "lead_failed",
   "run_paused", "run_resumed", "run_finished"]; // prettier-ignore
 
-export function RunProgress({ campaignId, onChange }: { campaignId: string; onChange: () => void }) {
+type Props = { campaignId: string; budget: string; onChange: () => void };
+
+export function RunProgress({ campaignId, budget, onChange }: Props) {
+  const [raised, setRaised] = useState(String(Number(budget)));
   const runs = useLoad<Schema<"ExecutionOut">[]>(`/executions?campaign_id=${campaignId}`);
   const run = runs.data?.[0];
   const [now, setNow] = useState("");
@@ -49,6 +52,9 @@ export function RunProgress({ campaignId, onChange }: { campaignId: string; onCh
 
   async function act(action: "execute" | "resume") {
     try {
+      if (action === "resume") {
+        await api(`/campaigns/${campaignId}`, { method: "PATCH", body: { budget_usd: raised } });
+      }
       await api(`/campaigns/${campaignId}/${action}`, { method: "POST" });
       setProblem("");
       reload();
@@ -73,7 +79,11 @@ export function RunProgress({ campaignId, onChange }: { campaignId: string; onCh
       )}
       <Problem message={problem || runs.error} />
       {run?.status === "PAUSED" ? (
-        <Button className="justify-self-start" onClick={() => act("resume")}>Resume research</Button>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="AI budget (USD)" type="number" min={0.1} max={10} step={0.1} value={raised}
+            onChange={(e) => setRaised(e.target.value)} /> {/* prettier-ignore */}
+          <Button onClick={() => act("resume")}>Resume research</Button>
+        </div>
       ) : (
         <Button className="justify-self-start" disabled={running} onClick={() => act("execute")}>
           Start research

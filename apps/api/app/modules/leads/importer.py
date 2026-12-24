@@ -14,8 +14,12 @@ from app.models import (
     Campaign,
     CampaignLead,
     DuplicateFlag,
+    Evidence,
+    Job,
     Lead,
+    LeadScore,
     LeadSource,
+    ResearchReport,
     Workspace,
 )
 from app.modules.leads.dedupe import Identity, match
@@ -109,6 +113,15 @@ def _fill(target, **values) -> None:
             setattr(target, field, value)
 
 
+def _adopt_website(business: Business, lead: Lead, url, domain, kind: str) -> None:
+    """A business's own site beats a directory page, and either beats nothing."""
+    if kind == "own" and lead.website_kind != "own":
+        business.website, business.normalized_domain, lead.website_kind = url, domain, kind
+        lead.no_website_confirmed_at = lead.no_website_confirmed_by = None
+    elif lead.website_kind == "none" and url:
+        business.website, lead.website_kind = url, kind
+
+
 def add_to_campaign(session: Session, workspace_id, campaign_id, lead_id) -> None:
     session.execute(
         insert(CampaignLead)
@@ -151,10 +164,9 @@ def add_lead(session: Session, campaign_id: uuid.UUID, row: LeadRow, source: str
     extra = dict(email=row.email, category=row.category, address=row.address, size=row.size)
     if same is not None:
         lead = session.scalars(select(Lead).where(Lead.business_id == same.id)).one()
-        _fill(same, website=site.url, normalized_domain=site.domain, phone=phone)
+        _fill(same, phone=phone)
         _fill(lead, **extra)
-        if lead.website_kind == "none":
-            lead.website_kind = site.kind
+        _adopt_website(same, lead, site.url, site.domain, site.kind)
         outcome = "merged"
     else:
         business = Business(
@@ -196,24 +208,64 @@ def add_lead(session: Session, campaign_id: uuid.UUID, row: LeadRow, source: str
     return AddResult(lead.id, outcome)
 
 
+class ResearchRunning(ValueError):
+    pass
+
+
+def _move_research(session: Session, keep: Lead, drop: Lead) -> None:
+    """Give `keep` the research of `drop`, except from runs that already researched `keep`."""
+    taken = set(session.scalars(select(Job.execution_id).where(Job.lead_id == keep.id)))
+    taken |= set(
+        session.scalars(
+            select(ResearchReport.execution_id).where(ResearchReport.lead_id == keep.id)
+        )
+    )
+    reports = []
+    for report in session.scalars(select(ResearchReport).where(ResearchReport.lead_id == drop.id)):
+        if report.execution_id not in taken:
+            report.lead_id = keep.id
+            reports.append(report.id)
+    for model in (Evidence, LeadScore):
+        for row in session.scalars(select(model).where(model.report_id.in_(reports))):
+            row.lead_id = keep.id
+    for job in session.scalars(select(Job).where(Job.lead_id == drop.id)):
+        if job.execution_id not in taken:
+            job.lead_id = keep.id
+
+
 def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:
     """Fold `drop` into `keep`. Every source row is kept."""
+    waiting = session.scalar(
+        select(func.count())
+        .select_from(Job)
+        .where(Job.lead_id.in_([keep.id, drop.id]), Job.status.in_(("QUEUED", "RUNNING")))
+    )
+    if waiting:
+        raise ResearchRunning("Research on one of these is not finished. Merge them afterwards")
     keep_business = session.get(Business, keep.business_id)
     drop_business = session.get(Business, drop.business_id)
-    _fill(
-        keep_business,
-        website=drop_business.website,
-        normalized_domain=drop_business.normalized_domain,
-        phone=drop_business.phone,
-    )
+    _fill(keep_business, phone=drop_business.phone)
     _fill(keep, email=drop.email, category=drop.category, address=drop.address, size=drop.size)
-    if keep.website_kind == "none":
-        keep.website_kind = drop.website_kind
+    _adopt_website(
+        keep_business, keep,
+        drop_business.website, drop_business.normalized_domain, drop.website_kind,
+    )  # fmt: skip
+    if keep.website_kind != "own" and not keep.no_website_confirmed_at:
+        keep.no_website_confirmed_at = drop.no_website_confirmed_at
+        keep.no_website_confirmed_by = drop.no_website_confirmed_by
+    _move_research(session, keep, drop)
     for row in session.scalars(select(LeadSource).where(LeadSource.lead_id == drop.id)):
         row.lead_id = keep.id
     for row in session.scalars(select(CampaignLead).where(CampaignLead.lead_id == drop.id)):
         add_to_campaign(session, keep.workspace_id, row.campaign_id, keep.id)
     session.flush()
+    newest = session.scalars(
+        select(LeadScore.status)
+        .where(LeadScore.lead_id == keep.id)
+        .order_by(LeadScore.created_at.desc(), LeadScore.revision.desc())
+        .limit(1)
+    ).first()
+    keep.qualification = newest or keep.qualification
     session.delete(drop)
     session.flush()
     session.delete(drop_business)

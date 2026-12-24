@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
-from app.modules.research.page import Link
+from app.modules.research.page import CUT, Link
 
 Topic = Literal[
     "offering",
@@ -122,7 +122,7 @@ def _observation(draft: EvidenceDraft, report: ReportView) -> Evidence:
         raise Rejected("bad_excerpt")
     if comparable(excerpt) not in comparable(page.text):
         raise Rejected("excerpt_not_found")
-    if draft.topic in FEATURES and _NEGATION.search(draft.claim) and not _NEGATION.search(excerpt):
+    if _NEGATION.search(comparable(draft.claim)) and not _NEGATION.search(comparable(excerpt)):
         raise Rejected("use_absence")
     return Evidence(
         "observation", draft.topic, "confirmed", draft.claim[:300], "website", page.url, excerpt,
@@ -144,6 +144,7 @@ def _absence(draft: EvidenceDraft, report: ReportView) -> Evidence:
     home_read = any(report.home_url and _same_page(p.url, report.home_url) for p in readable)
     wanted = [x.url for p in report.pages for x in p.links if _relevant(x, words)]
     checked = not wanted or any(_same_page(p.url, u) for p in readable for u in wanted)
+    checked = checked and not any(p.text.endswith(CUT) for p in readable)
     paths = [urlsplit(p.url).path or "/" for p in readable]
     if home_read and checked:
         classification, confidence = "inference", CONFIDENCE["absence"]
