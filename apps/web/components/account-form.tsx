@@ -1,0 +1,63 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Choice, Field, Problem } from "@/components/field";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+
+export function AccountForm({ creating }: { creating: boolean }) {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await api(creating ? "/auth/register" : "/auth/login", { method: "POST", body });
+      router.push("/dashboard");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto grid w-full max-w-sm gap-4 p-6">
+      <h1 className="text-2xl font-semibold">
+        {creating ? "Create your account" : "Log in to LocalLead AI"}
+      </h1>
+      <form onSubmit={submit} className="grid gap-3">
+        <Field label="Email" name="email" type="email" autoComplete="email" required />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete={creating ? "new-password" : "current-password"}
+          minLength={creating ? 12 : undefined}
+          maxLength={128}
+          required
+        />
+        {creating && (
+          <Choice label="Country" name="country" defaultValue="IN">
+            <option value="IN">India</option>
+            <option value="US">United States</option>
+            <option value="GB">United Kingdom</option>
+            <option value="AE">United Arab Emirates</option>
+            <option value="AU">Australia</option>
+            <option value="CA">Canada</option>
+            <option value="SG">Singapore</option>
+          </Choice>
+        )}
+        <Problem message={error} />
+        <Button type="submit" disabled={busy}>{creating ? "Create account" : "Log in"}</Button>
+      </form>
+      <Link className="text-sm underline" href={creating ? "/login" : "/register"}>
+        {creating ? "I already have an account" : "Create an account"}
+      </Link>
+    </main>
+  );
+}

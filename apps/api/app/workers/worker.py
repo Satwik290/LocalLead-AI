@@ -115,7 +115,11 @@ def run_once(deps: Deps, worker_id: str) -> bool:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     worker_id = f"{socket.gethostname()}-{os.getpid()}"
-    llm = make_llm()
+    try:
+        llm = make_llm()
+    except RuntimeError as e:
+        log.error("%s. The worker is stopping", e)  # exit 0: nothing to retry
+        return
     log.info("worker %s ready", worker_id)
     while True:
         try:
