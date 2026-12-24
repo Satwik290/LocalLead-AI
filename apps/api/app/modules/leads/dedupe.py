@@ -21,6 +21,12 @@ def match(a: Identity, b: Identity) -> Literal["merge", "flag", "different"]:
     score = fuzz.token_set_ratio(normalise_name(a.name), normalise_name(b.name))
     same_city = a.city.strip().casefold() == b.city.strip().casefold()
     shares_contact = bool(a.phone and a.phone == b.phone) or bool(a.domain and a.domain == b.domain)
+    identical = normalise_name(a.name) == normalise_name(b.name) and (a.phone, a.domain) == (
+        b.phone,
+        b.domain,
+    )
+    if identical and same_city:
+        return "merge"  # the same record again, for example a file imported twice
     if shares_contact:
         # Across cities it may be two branches of a chain, so the user decides.
         return "merge" if same_city and score >= SAME_CONTACT_SCORE else "flag"

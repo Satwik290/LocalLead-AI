@@ -73,3 +73,8 @@ def test_name():
 )
 def test_match(a, b, expected):
     assert match(a, b) == expected
+
+
+def test_identical_records_without_contacts_are_one_business():
+    assert match(ident("Hotel Example"), ident("hotel  example Pvt Ltd")) == "merge"
+    assert match(ident("Hotel Example", phone=P), ident("Hotel Example")) == "flag"
