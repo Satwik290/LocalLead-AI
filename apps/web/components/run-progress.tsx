@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Problem } from "@/components/field";
+import { Button } from "@/components/ui/button";
+import { api, type Schema } from "@/lib/api";
+import { label } from "@/lib/format";
+import { useLoad } from "@/lib/use-load";
+
+const EVENTS = ["lead_started", "page_read", "evidence_rejected", "lead_scored", "lead_failed",
+  "run_paused", "run_resumed", "run_finished"]; // prettier-ignore
+
+export function RunProgress({ campaignId, onChange }: { campaignId: string; onChange: () => void }) {
+  const runs = useLoad<Schema<"ExecutionOut">[]>(`/executions?campaign_id=${campaignId}`);
+  const run = runs.data?.[0];
+  const [now, setNow] = useState("");
+  const [problem, setProblem] = useState("");
+  const { reload } = runs;
+  const running = run?.status === "QUEUED" || run?.status === "RUNNING";
+  const runId = run?.id;
+
+  useEffect(() => {
+    if (!running || !runId) return;
+    const refresh = () => {
+      reload();
+      onChange();
+    };
+    const source = new EventSource(`/api/v1/executions/${runId}/events`);
+    const seen = (event: MessageEvent) => {
+      const data = JSON.parse(event.data);
+      if (data.name) setNow(`${label(event.type)}: ${data.name}`);
+      refresh();
+    };
+    for (const name of EVENTS) source.addEventListener(name, seen);
+    source.addEventListener("end", () => {
+      source.close();
+      refresh();
+    });
+    // The browser reconnects by itself, but not after the login has expired: this reload
+    // renews the login, and the slow poll keeps the numbers moving either way.
+    const poll = setInterval(refresh, 10_000);
+    return () => {
+      source.close();
+      clearInterval(poll);
+    };
+    // onChange is left out: a new function each render must not reopen the stream.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, runId, reload]);
+
+  async function act(action: "execute" | "resume") {
+    try {
+      await api(`/campaigns/${campaignId}/${action}`, { method: "POST" });
+      setProblem("");
+      reload();
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+  }
+
+  return (
+    <section className="grid gap-2">
+      <h2 className="text-lg font-semibold">Research</h2>
+      {run && (
+        <div data-testid="run-progress" aria-live="polite" className="text-sm">
+          <p>
+            {label(run.status)} · {run.done} of {run.total} done
+            {run.failed > 0 && `, ${run.failed} failed`} · AI cost so far $
+            {Number(run.spent_usd).toFixed(4)}
+          </p>
+          {run.pause_reason && <p>{run.pause_reason}</p>}
+          {running && now && <p className="text-muted-foreground">{now}</p>}
+        </div>
+      )}
+      <Problem message={problem || runs.error} />
+      {run?.status === "PAUSED" ? (
+        <Button className="justify-self-start" onClick={() => act("resume")}>Resume research</Button>
+      ) : (
+        <Button className="justify-self-start" disabled={running} onClick={() => act("execute")}>
+          Start research
+        </Button>
+      )}
+    </section>
+  );
+}

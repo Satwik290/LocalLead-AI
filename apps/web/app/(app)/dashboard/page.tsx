@@ -1,3 +1,45 @@
-export default function Page() {
-  return <h1 className="text-2xl font-semibold">Dashboard</h1>;
+"use client";
+
+import Link from "next/link";
+import { Problem } from "@/components/field";
+import type { Schema } from "@/lib/api";
+import { label } from "@/lib/format";
+import { useLoad } from "@/lib/use-load";
+
+export default function Dashboard() {
+  const { data, error } = useLoad<Schema<"DashboardOut">>("/dashboard");
+  if (!data) return <Problem message={error} />;
+  const stats: [string, string | number][] = [
+    ["Leads", data.leads],
+    ["Businesses researched", data.researched],
+    ["Average score", data.average_score?.toFixed(2) ?? "—"],
+    ["Estimated AI cost", `$${Number(data.ai_cost_usd).toFixed(4)}`],
+    ...Object.entries(data.by_status).map(([k, v]): [string, number] => [label(k), v]),
+  ];
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">Dashboard</h1>
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map(([name, value]) => (
+          <div key={name} data-testid={`stat-${name}`} className="rounded-md border p-3">
+            <dt className="text-sm text-muted-foreground">{name}</dt>
+            <dd className="text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="grid gap-2">
+        <h2 className="text-lg font-semibold">Recent campaigns</h2>
+        {data.campaigns.length === 0 && (
+          <Link className="underline" href="/services">
+            Start by describing a service you sell
+          </Link>
+        )}
+        {data.campaigns.map((c) => (
+          <Link key={c.id} className="underline" href={`/campaigns/${c.id}`}>
+            {c.name} · {c.city}
+          </Link>
+        ))}
+      </section>
+    </>
+  );
 }

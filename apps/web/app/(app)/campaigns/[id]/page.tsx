@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Field, Problem } from "@/components/field";
 import { ImportLeads } from "@/components/import-leads";
+import { LeadTable } from "@/components/lead-table";
+import { RunProgress } from "@/components/run-progress";
 import { Button } from "@/components/ui/button";
 import { api, type Schema } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
@@ -78,30 +79,11 @@ export default function CampaignPage() {
         </section>
       )}
 
-      <section className="grid gap-2 overflow-x-auto">
+      <RunProgress campaignId={id} onChange={leads.reload} />
+
+      <section className="grid gap-2">
         <h2 className="text-lg font-semibold">Leads</h2>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="p-2">Business</th>
-              <th className="p-2">City</th>
-              <th className="p-2">Status</th>
-              <th className="p-2">Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leads.data?.map((lead) => (
-              <tr key={lead.id} className="border-b">
-                <td className="p-2">
-                  <Link className="underline" href={`/leads/${lead.id}`}>{lead.name}</Link>
-                </td>
-                <td className="p-2">{lead.city}</td>
-                <td className="p-2">{lead.qualification.replace("_", " ")}</td>
-                <td className="p-2">{lead.score ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <LeadTable leads={leads.data} />
       </section>
     </>
   );

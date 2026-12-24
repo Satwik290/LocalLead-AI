@@ -299,6 +299,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leads/{lead_id}/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Research
+         * @description The latest score, with the evidence it was made from.
+         */
+        get: operations["research_api_v1_leads__lead_id__research_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leads/{lead_id}/confirm-no-website": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_v1_leads__lead_id__confirm_no_website_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaign_id}/execute": {
         parameters: {
             query?: never;
@@ -379,6 +416,23 @@ export interface paths {
         };
         /** Events */
         get: operations["events_api_v1_executions__execution_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_dashboard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -553,6 +607,23 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Leads */
+            leads: number;
+            /** Researched */
+            researched: number;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Average Score */
+            average_score: number | null;
+            /** Ai Cost Usd */
+            ai_cost_usd: string;
+            /** Campaigns */
+            campaigns: components["schemas"]["RecentCampaign"][];
+        };
         /** DuplicateOut */
         DuplicateOut: {
             /**
@@ -562,6 +633,37 @@ export interface components {
             id: string;
             lead: components["schemas"]["LeadOut"];
             other: components["schemas"]["LeadOut"];
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Topic */
+            topic: string;
+            /** Classification */
+            classification: string;
+            /** Claim */
+            claim: string;
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Excerpt */
+            excerpt: string | null;
+            /** Pages Read */
+            pages_read: string[];
+            /** Based On */
+            based_on: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ExecutionOut */
         ExecutionOut: {
@@ -707,6 +809,26 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ReasonOut */
+        ReasonOut: {
+            /** Question */
+            question: string;
+            /** Choice */
+            choice: string;
+            /** Reason */
+            reason: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+        };
+        /** RecentCampaign */
+        RecentCampaign: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+        };
         /** Registration */
         Registration: {
             /**
@@ -724,6 +846,12 @@ export interface components {
              */
             workspace_name: string;
         };
+        /** ResearchOut */
+        ResearchOut: {
+            score: components["schemas"]["ScoreOut"] | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+        };
         /** Resolution */
         Resolution: {
             /**
@@ -740,6 +868,29 @@ export interface components {
             field: string;
             /** Message */
             message: string;
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** Total */
+            total: number;
+            /** Fit */
+            fit: number;
+            /** Opportunity */
+            opportunity: number;
+            /** Relevance */
+            relevance: number;
+            /** Confidence */
+            confidence: number;
+            /** Status */
+            status: string;
+            /** Website Status */
+            website_status: string;
+            /** Revision */
+            revision: number;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /** Missing */
+            missing: string[];
         };
         /** ServiceChange */
         ServiceChange: {
@@ -1581,6 +1732,68 @@ export interface operations {
             };
         };
     };
+    research_api_v1_leads__lead_id__research_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_leads__lead_id__confirm_no_website_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     execute_api_v1_campaigns__campaign_id__execute_post: {
         parameters: {
             query?: never;
@@ -1732,6 +1945,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
         };
