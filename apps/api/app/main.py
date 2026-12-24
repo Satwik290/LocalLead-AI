@@ -2,7 +2,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.v1 import auth
+from app.api.v1 import auth, campaigns, services
 from app.core.config import get_settings
 from app.core.database import engine
 
@@ -27,6 +27,6 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": "Wrong origin"}, status_code=403)
         return await call_next(request)
 
-    for router in (health, auth.router):
+    for router in (health, auth.router, services.router, campaigns.router):
         app.include_router(router, prefix="/api/v1")
     return app

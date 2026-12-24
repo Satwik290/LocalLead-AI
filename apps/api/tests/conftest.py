@@ -100,3 +100,48 @@ def logged_in(client):
     client.workspace_id = uuid.UUID(r.json()["workspace"]["id"])
     client.user_id = uuid.UUID(r.json()["user"]["id"])
     return client
+
+
+SERVICE = {
+    "name": "Booking websites",
+    "description": "Websites with online booking for hotels and restaurants",
+    "target_industries": ["hotel", "restaurant"],
+    "coverage": ["Puri", "Bhubaneswar"],
+    "problems_solved": ["bookings only by phone"],
+}
+
+
+def post_campaign(client, service_profile_id, **extra):
+    body = {
+        "name": "Puri hotels",
+        "city": "Puri",
+        "categories": ["hotel"],
+        "service_profile_id": str(service_profile_id),
+    }
+    return client.post("/api/v1/campaigns", json=body | extra)
+
+
+@pytest.fixture
+def service(logged_in):
+    r = logged_in.post("/api/v1/service-profiles", json=SERVICE)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture
+def campaign(logged_in, service):
+    r = post_campaign(logged_in, service["id"])
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+@pytest.fixture
+def foreign_service(ws_b):
+    from app.core.database import workspace_session
+    from app.models import ServiceProfile
+
+    with workspace_session(ws_b) as s:
+        row = ServiceProfile(workspace_id=ws_b, name="Theirs", description="Theirs")
+        s.add(row)
+        s.flush()
+        return row.id
