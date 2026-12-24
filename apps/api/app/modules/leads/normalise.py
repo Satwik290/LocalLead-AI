@@ -33,6 +33,12 @@ class Website:
 NO_WEBSITE = Website(None, None, "none")
 
 
+def registered_domain(host: str) -> str:
+    """The part of a host name that someone registered: www.shop.co.in -> shop.co.in."""
+    found = _extract(host)
+    return f"{found.domain}.{found.suffix}" if found.domain and found.suffix else host
+
+
 def normalise_name(s: str) -> str:
     s = unicodedata.normalize("NFKC", s).casefold()
     # Keep letters, marks and digits: Odia and Hindi vowel signs are "marks".
