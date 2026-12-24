@@ -1,0 +1,107 @@
+"""The background process: takes one lead at a time from the queue and researches it."""
+
+import logging
+import threading
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import text
+
+from app.core.database import worker_engine, workspace_session
+from app.integrations.llm.base import BudgetReached, QuotaExhausted, RateLimited
+from app.models import Business, Execution, Job, Lead
+from app.modules import runs
+from app.workers.events import emit
+from app.workflows.lead_workflow import Deps, run_lead
+
+log = logging.getLogger("worker")
+
+LEASE_SECONDS = 120
+RENEW_SECONDS = 30
+MAX_ATTEMPTS = 3
+PAUSE_REASONS = {
+    BudgetReached: "The campaign's AI budget would be passed. Raise it, then resume",
+    QuotaExhausted: "The AI provider's free daily quota is used up. Resume after it resets",
+    RateLimited: "The AI provider is refusing requests for now. Resume later",
+}
+
+
+@dataclass(frozen=True)
+class Claim:
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    attempts: int
+
+
+def claim_job(worker_id: str) -> Claim | None:
+    with worker_engine().begin() as c:
+        row = c.execute(
+            text("select * from claim_job(:w, :s)"), {"w": worker_id, "s": LEASE_SECONDS}
+        ).first()
+    return Claim(row.job_id, row.workspace_id, row.attempts) if row else None
+
+
+def _keep_lease(claim: Claim, worker_id: str, done: threading.Event) -> None:
+    while not done.wait(RENEW_SECONDS):
+        try:
+            with workspace_session(claim.workspace_id) as s:
+                s.execute(
+                    text(
+                        "update jobs set lease_expires_at = now() + make_interval(secs => :s) "
+                        "where id = :id and lease_owner = :w"
+                    ),
+                    {"s": LEASE_SECONDS, "id": claim.id, "w": worker_id},
+                )
+        except Exception:
+            log.exception("could not renew the lease of job %s", claim.id)
+
+
+def _fail(claim: Claim, error: str) -> None:
+    with workspace_session(claim.workspace_id) as s:
+        job = s.get(Job, claim.id)
+        lead = s.get(Lead, job.lead_id)
+        emit(s, claim.workspace_id, job.execution_id, job.lead_id, "lead_failed",
+             name=s.get(Business, lead.business_id).name, error=error)  # fmt: skip
+        runs.close_job(s, job, "FAILED", error)
+
+
+def process(claim: Claim, deps: Deps, worker_id: str) -> None:
+    if claim.attempts > MAX_ATTEMPTS:
+        _fail(claim, "The worker stopped every time it tried this lead")
+        return
+    with workspace_session(claim.workspace_id) as s:
+        run = s.get(Execution, s.get(Job, claim.id).execution_id, with_for_update=True)
+        if run.status == "QUEUED":
+            run.status, run.started_at = "RUNNING", datetime.now(UTC)
+
+    done = threading.Event()
+    threading.Thread(target=_keep_lease, args=(claim, worker_id, done), daemon=True).start()
+    try:
+        run_lead(claim.id, claim.workspace_id, deps)
+    except (BudgetReached, QuotaExhausted, RateLimited) as e:
+        with workspace_session(claim.workspace_id) as s:
+            runs.pause(s, s.get(Job, claim.id), PAUSE_REASONS[type(e)])
+    except Exception as e:
+        # The type only: provider messages can carry request details.
+        log.exception("job %s failed (attempt %s)", claim.id, claim.attempts)
+        if claim.attempts >= MAX_ATTEMPTS:
+            _fail(claim, type(e).__name__)
+        else:
+            with workspace_session(claim.workspace_id) as s:
+                job = s.get(Job, claim.id)
+                job.status, job.lease_owner, job.lease_expires_at = "QUEUED", None, None
+    else:
+        with workspace_session(claim.workspace_id) as s:
+            runs.close_job(s, s.get(Job, claim.id), "DONE")
+    finally:
+        done.set()
+
+
+def run_once(deps: Deps, worker_id: str) -> bool:
+    """Do one job if there is one."""
+    claim = claim_job(worker_id)
+    if claim is None:
+        return False
+    process(claim, deps, worker_id)
+    return True
