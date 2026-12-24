@@ -1,0 +1,35 @@
+name: locallead
+
+x-db-env: &db-env
+  DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set in .env}
+  DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set in .env}
+  DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?set in .env}
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      <<: *db-env
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "locallead", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 30
+
+  api:
+    build: ./apps/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://ll_app:${DB_APP_PASSWORD}@postgres:5432/locallead
+      WORKER_DATABASE_URL: postgresql+psycopg://ll_worker:${DB_WORKER_PASSWORD}@postgres:5432/locallead
+      MIGRATION_DATABASE_URL: postgresql+psycopg://ll_owner:${DB_OWNER_PASSWORD}@postgres:5432/locallead
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+volumes:
+  pgdata:

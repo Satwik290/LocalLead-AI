@@ -1,0 +1,34 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Repo-root .env when run from a checkout; absent in containers (they get real env vars).
+_ENV_FILE = (
+    Path(__file__).resolve().parents[4] / ".env"
+    if len(Path(__file__).resolve().parents) > 4
+    else None
+)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=_ENV_FILE, extra="ignore")
+
+    app_env: str = "development"
+    secret_key: str = ""
+    web_origin: str = "http://localhost:3000"
+    database_url: str = "postgresql+psycopg://ll_app@127.0.0.1:5433/locallead"
+    worker_database_url: str = "postgresql+psycopg://ll_worker@127.0.0.1:5433/locallead"
+    migration_database_url: str = "postgresql+psycopg://ll_owner@127.0.0.1:5433/locallead"
+
+    @model_validator(mode="after")
+    def _strong_secret_outside_development(self):
+        if self.app_env != "development" and len(self.secret_key) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters outside development")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
