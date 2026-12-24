@@ -69,11 +69,17 @@ def _marks(tree: LexborHTMLParser, home: str) -> str:
         if host := _host(frame.attributes.get("src") or ""):
             found[f"[embedded: {host}]"] = None
     for form in tree.css("form"):
-        parts = [
-            a.get("placeholder") or a.get("aria-label") or a.get("value") or a.get("name") or ""
-            for a in (n.attributes for n in form.css("input, textarea, select"))
-            if a.get("type") != "hidden"
-        ]
+        parts = []
+        for field in form.css("input, textarea, select"):
+            a = field.attributes
+            kind = (a.get("type") or "").lower()
+            if kind in ("hidden", "checkbox", "radio"):
+                continue
+            # Only a button shows its value to a visitor.
+            label = a.get("value") if kind in ("submit", "button") else None
+            parts.append(
+                a.get("placeholder") or a.get("aria-label") or label or a.get("name") or ""
+            )
         parts += [b.text(separator=" ") for b in form.css("button")]
         found[f"[form: {', '.join(filter(None, map(_squash, parts)))[:200]}]"] = None
     for a in tree.css("a[href]"):

@@ -71,6 +71,20 @@ record evidence, then judge and score. Choices worth explaining:
 
 ## Results
 
-Not measured yet: the first real run is still to be done, and the 50-business set in
-`evaluation/` is not labelled. Tests use a scripted stand-in for the AI, so they show that the
-pipeline works, not how good the model's judgement is.
+First real run, 24 December 2026, on the free tier of `gemini-3.6-flash`. It is **not finished**.
+
+| | |
+|---|---|
+| Businesses imported | 10 |
+| Finished | 4, then the daily free quota ran out |
+| Successful AI calls | 16 (about 20 seconds each) |
+| Time until the pause | 7 minutes |
+| Estimated cost at list prices | $0.10 (nothing was charged) |
+| Outcome of the 4 | 1 qualified, 3 need review |
+| Quotes checked against the live pages | 4 of 4 found |
+| "Not seen" claims | Not yet checked by a person |
+| Failures | 1 website timed out and was reported as unreadable |
+
+So the free quota covers roughly 4 businesses a day. The 50-business set in `evaluation/` is
+not labelled yet, so how good the judgement is has not been measured. Automated tests use a
+scripted stand-in for the AI: they show the pipeline works, not how well the model judges.

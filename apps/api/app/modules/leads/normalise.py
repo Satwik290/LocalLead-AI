@@ -9,7 +9,9 @@ import tldextract
 
 # The bundled suffix list only (no download). Private suffixes keep a.wixsite.com and
 # b.wixsite.com apart.
-_extract = tldextract.TLDExtract(suffix_list_urls=(), include_psl_private_domains=True)
+_extract = tldextract.TLDExtract(
+    cache_dir=None, suffix_list_urls=(), include_psl_private_domains=True
+)
 
 # Sites where many businesses have a page: never a business's own website, never a duplicate key.
 SHARED_DOMAINS = {

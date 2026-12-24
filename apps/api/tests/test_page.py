@@ -69,3 +69,11 @@ def test_masking():
 def test_masking_leaves_prices_and_years():
     text = "Rooms from 2500 per night, since 1998. Open 2024-2025."
     assert mask_contacts(text) == text
+
+
+def test_form_note_lists_only_what_a_visitor_reads():
+    html = """<form><input type="checkbox" value="checked"><input type="radio" value="None">
+    <input type="search" name="phrase" value="None">
+    <input type="submit" value="Start search"></form>"""
+    text = read_page(f"<body>{html}<p>{'word ' * 60}</p></body>", "https://a.in").text
+    assert text.startswith("[form: phrase, Start search]"), text[:80]
