@@ -1,7 +1,9 @@
 import os
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from app.core.config import get_settings
 
@@ -21,3 +23,61 @@ def client():
 
     with TestClient(create_app(), headers={"Origin": ORIGIN}) as c:
         yield c
+
+
+@pytest.fixture(scope="session")
+def migrated():
+    from alembic import command
+    from alembic.config import Config
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cfg = Config(os.path.join(root, "alembic.ini"))
+    command.upgrade(cfg, "head")
+
+
+@pytest.fixture(scope="session")
+def owner_engine(migrated):
+    url = get_settings().migration_database_url
+    assert url.endswith("_test"), "tests empty the database; refusing to run elsewhere"
+    e = create_engine(url)
+    yield e
+    e.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean_database(owner_engine):
+    with owner_engine.begin() as c:
+        names = c.execute(
+            text(
+                "select string_agg(format('%I', tablename), ',') from pg_tables "
+                "where schemaname = 'public' and tablename <> 'alembic_version'"
+            )
+        ).scalar()
+        c.execute(text(f"truncate {names} restart identity cascade"))
+
+
+@pytest.fixture
+def owner_connection(owner_engine):
+    with owner_engine.connect() as c:
+        yield c
+
+
+def make_workspace(name="W") -> uuid.UUID:
+    from app.core.database import system_session
+    from app.models import Workspace
+
+    with system_session() as s:
+        w = Workspace(name=name, country="IN")
+        s.add(w)
+        s.flush()
+        return w.id
+
+
+@pytest.fixture
+def ws_a():
+    return make_workspace("A")
+
+
+@pytest.fixture
+def ws_b():
+    return make_workspace("B")
