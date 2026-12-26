@@ -17,6 +17,10 @@ You need Docker Desktop.
 4. Open <http://localhost:3000>, create an account, describe a service, create a campaign,
    import a CSV (name and city are required) and press **Start research**.
 
+Optional: put a free [OpenRouter](https://openrouter.ai) key in `.env` as `OPENROUTER_API_KEY`.
+Its model is then used only when Gemini refuses. Free providers may keep or train on what is
+sent: public page text with contacts masked, and your service profile.
+
 Without a key everything works except research: the worker logs why and stops.
 
 ### Work on it
@@ -71,20 +75,21 @@ record evidence, then judge and score. Choices worth explaining:
 
 ## Results
 
-First real run, 24 December 2026, on the free tier of `gemini-3.6-flash`. It is **not finished**.
+First real run on free tiers, 24 to 26 December 2026. The first 4 businesses used
+`gemini-3.6-flash` and then hit its daily quota. For the other 6, Gemini was often refusing, so
+most calls went to the OpenRouter backup, `nvidia/nemotron-3.5-super-vl:free`.
 
 | | |
 |---|---|
 | Businesses imported | 10 |
-| Finished | 4, then the daily free quota ran out |
-| Successful AI calls | 16 (about 20 seconds each) |
-| Time until the pause | 7 minutes |
-| Estimated cost at list prices | $0.10 (nothing was charged) |
-| Outcome of the 4 | 1 qualified, 3 need review |
-| Quotes checked against the live pages | 4 of 4 found |
+| Finished | 10 |
+| Outcome | 3 qualified, 7 need review |
+| Quotes checked against the live pages | 18 of 18 found |
 | "Not seen" claims | Not yet checked by a person |
-| Failures | 1 website timed out and was reported as unreadable |
+| Websites that could not be read | 2 |
+| Cost | Nothing charged |
 
-So the free quota covers roughly 4 businesses a day. The 50-business set in `evaluation/` is
+The run mixes two models, so it shows that the pipeline works end to end, not how well either
+model judges. The 50-business set in `evaluation/` is
 not labelled yet, so how good the judgement is has not been measured. Automated tests use a
 scripted stand-in for the AI: they show the pipeline works, not how well the model judges.

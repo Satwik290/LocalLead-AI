@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import httpx
+import httpx2
 import pytest
 from google.genai import errors
 from pydantic import BaseModel
@@ -114,3 +115,8 @@ def test_calls_are_spaced():
     now[0] = 102.0
     ask(provider)
     assert waits == [4.0]
+
+
+def test_network_error_from_the_library_counts_as_a_refusal():
+    with pytest.raises(RateLimited):
+        ask(llm(httpx2.ConnectError("Network is unreachable")))

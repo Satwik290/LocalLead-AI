@@ -4,6 +4,7 @@ import re
 import time
 
 import httpx
+import httpx2
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
@@ -58,7 +59,7 @@ class GeminiLLM:
             )
         except errors.APIError as e:
             raise _translate(e) from None
-        except httpx.HTTPError:
+        except (httpx.HTTPError, httpx2.HTTPError):  # the library uses either
             raise RateLimited(10) from None
 
         usage = response.usage_metadata

@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_model: str = "gemini-3.6-flash"
     llm_min_interval_seconds: float = 6
+    # Backup when Gemini refuses. No key means no backup; leave it empty for quality runs.
+    openrouter_api_key: str = ""
+    llm_fallback_model: str = "nvidia/nemotron-3.5-super-vl:free"
     # Google's paid prices from 1 January 2027, used for estimates on the free tier too.
     llm_input_usd_per_mtok: float = 1.50
     llm_output_usd_per_mtok: float = 7.50
