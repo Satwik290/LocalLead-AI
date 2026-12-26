@@ -69,7 +69,7 @@ jobs:
           PGHOST: 127.0.0.1
           PGPASSWORD: ci-only-password
       - run: pip install -e "apps/api[dev]"
-      - run: npm ci && npm run lint && npx tsc --noEmit
+      - run: npm ci && npm run lint && npx next typegen && npx tsc --noEmit
         working-directory: apps/web
       - run: npx playwright install --with-deps chromium && npm run test:e2e
         working-directory: apps/web
