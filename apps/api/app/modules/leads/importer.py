@@ -22,12 +22,14 @@ from app.models import (
     Lead,
     LeadScore,
     LeadSource,
+    Note,
     ResearchReport,
     RunEvent,
     Workspace,
 )
 from app.modules.leads.dedupe import Identity, match
 from app.modules.leads.normalise import normalise_name, normalise_phone, normalise_website
+from app.modules.leads.stages import later
 
 MAX_ROWS = 500
 FIELDS = ("name", "city", "website", "phone", "email", "category", "address", "size")
@@ -255,8 +257,10 @@ def _move_outreach(session: Session, keep: Lead, drop: Lead) -> None:
         )
         row.lead_id, row.version = keep.id, (newest + 1 if newest else row.version)
         session.flush()
-    for row in session.scalars(select(Activity).where(Activity.lead_id == drop.id)):
-        row.lead_id = keep.id
+    for model in (Activity, Note):
+        for row in session.scalars(select(model).where(model.lead_id == drop.id)):
+            row.lead_id = keep.id
+    keep.status = later(keep.status, drop.status)
 
 
 def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:

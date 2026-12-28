@@ -395,7 +395,16 @@ class Activity(Owned, Created, Base):
     lead_id: Mapped[uuid.UUID]
     kind: Mapped[str]
     approval_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    detail: Mapped[str | None]
     __table_args__ = (
         owned_fk("lead_id", "leads"),
         owned_fk("approval_id", "approvals"),
     )
+
+
+class Note(Owned, Created, Base):
+    __tablename__ = "notes"
+    lead_id: Mapped[uuid.UUID]
+    body: Mapped[str]
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    __table_args__ = (owned_fk("lead_id", "leads"),)

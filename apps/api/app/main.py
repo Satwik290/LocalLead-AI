@@ -4,6 +4,7 @@ from sqlalchemy import text
 
 from app.api.v1 import (
     auth,
+    board,
     campaigns,
     dashboard,
     drafts,
@@ -36,7 +37,7 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": "Wrong origin"}, status_code=403)
         return await call_next(request)
 
-    routers = (auth, services, campaigns, leads, research, executions, dashboard, drafts)
+    routers = (auth, services, campaigns, leads, research, executions, dashboard, drafts, board)
     for router in (health, *(module.router for module in routers)):
         app.include_router(router, prefix="/api/v1")
     return app
