@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
@@ -25,6 +25,7 @@ log = logging.getLogger("worker")
 LEASE_SECONDS = 120
 RENEW_SECONDS = 30
 MAX_ATTEMPTS = 3
+RETRY_SECONDS = (10, 60)  # the wait after the first failure, then the second
 PAUSE_REASONS = {
     BudgetReached: "The campaign's AI budget would be passed. Raise it, then resume",
     QuotaExhausted: "The AI provider's free daily quota is used up. Resume after it resets",
@@ -96,6 +97,8 @@ def process(claim: Claim, deps: Deps, worker_id: str) -> None:
             with workspace_session(claim.workspace_id) as s:
                 job = s.get(Job, claim.id)
                 job.status, job.lease_owner, job.lease_expires_at = "QUEUED", None, None
+                wait = RETRY_SECONDS[claim.attempts - 1]
+                job.run_after = datetime.now(UTC) + timedelta(seconds=wait)
     else:
         with workspace_session(claim.workspace_id) as s:
             runs.close_job(s, s.get(Job, claim.id), "DONE")

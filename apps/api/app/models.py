@@ -237,6 +237,7 @@ class Job(Owned, Created, Base):
     lease_owner: Mapped[str | None]
     lease_expires_at: Mapped[datetime | None]
     error: Mapped[str | None]
+    run_after: Mapped[datetime | None]
     __table_args__ = referable(
         UniqueConstraint("execution_id", "lead_id"),
         owned_fk("execution_id", "executions"),
@@ -251,7 +252,9 @@ class RunEvent(Owned, Created, Base):
     lead_id: Mapped[uuid.UUID | None]
     type: Mapped[str]
     data: Mapped[dict] = mapped_column(default=dict)
+    key: Mapped[str | None]
     __table_args__ = (
+        UniqueConstraint("execution_id", "key"),
         Index("ix_run_events_execution_seq", "execution_id", "seq"),
         owned_fk("execution_id", "executions"),
     )

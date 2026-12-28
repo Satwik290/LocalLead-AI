@@ -9,6 +9,7 @@ from app.core.database import worker_engine, workspace_session
 from app.integrations.llm.base import LLMResponse, QuotaExhausted
 from app.models import Execution, Job
 from app.modules.research.fetcher import FixtureFetcher
+from app.workers import worker
 from app.workers.worker import claim_job, run_once
 from app.workflows.lead_workflow import Deps
 from tests.conftest import ORIGIN, make_run, register
@@ -117,6 +118,19 @@ def test_a_job_that_keeps_killing_workers_is_given_up(logged_in):
     drain(ScoringLLM())
     r = view(logged_in, ids.execution_id)
     assert (r["status"], r["failed"]) == ("FAILED", 1)
+
+
+def test_a_failed_lead_waits_before_the_next_try(logged_in, monkeypatch):
+    monkeypatch.setattr(worker, "RETRY_SECONDS", (60, 60))
+    ids = queued(logged_in.workspace_id)
+    drain(ScoringLLM(failing="Hotel AAAAAA"))
+    with workspace_session(ids.workspace_id) as s:
+        job = s.get(Job, ids.job_id)
+        assert (job.status, job.attempts) == ("QUEUED", 1)
+    assert claim_job("w2") is None
+    with workspace_session(ids.workspace_id) as s:
+        s.execute(text("update jobs set run_after = now() - interval '1 second'"))
+    assert claim_job("w2").id == ids.job_id
 
 
 def test_one_bad_lead_does_not_stop_the_run(logged_in):

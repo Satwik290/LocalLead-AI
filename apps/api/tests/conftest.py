@@ -56,6 +56,13 @@ def clean_database(owner_engine):
         c.execute(text(f"truncate {names} restart identity cascade"))
 
 
+@pytest.fixture(autouse=True)
+def no_retry_wait(monkeypatch):
+    from app.workers import worker
+
+    monkeypatch.setattr(worker, "RETRY_SECONDS", (0, 0), raising=False)
+
+
 @pytest.fixture
 def owner_connection(owner_engine):
     with owner_engine.connect() as c:
