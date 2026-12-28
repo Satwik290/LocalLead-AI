@@ -73,7 +73,7 @@ def test_run_history_shows_steps_retries_and_cost(logged_in):
     url = f"/api/v1/executions/{ids.execution_id}/history"
     r = logged_in.get(url)
     assert r.status_code == 200, r.text
-    good, bad = r.json()
+    good, bad = sorted(r.json(), key=lambda lead: lead["name"])  # queue order is by random id
     assert good["status"] == "DONE" and good["input_tokens"] > 0 and float(good["cost_usd"]) > 0
     assert "lead_scored" in [s["type"] for s in good["steps"]]
     assert (bad["status"], bad["attempts"], bad["error"]) == ("FAILED", 3, "RuntimeError")
