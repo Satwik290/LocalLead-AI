@@ -30,3 +30,7 @@ def test_labels_from_excel_are_read():
 def test_a_bad_label_names_the_row():
     with pytest.raises(ValueError, match="row 2"):
         read_labels(b"id,fit,opportunity,status\n1,huge,low,QUALIFIED\n")
+
+
+def test_duplicates_left_is_part_of_the_table():
+    assert totals({}, [])["duplicates_left"] < 0.02

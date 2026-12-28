@@ -9,13 +9,15 @@ Per-business files stay in evaluation/private; only totals leave it.
 import argparse
 import csv
 import json
+import os
 import random
 import time
 import uuid
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import create_engine, select, text
 
 from app.core.config import get_settings
 from app.core.database import system_session, workspace_session
@@ -40,11 +42,38 @@ from app.workflows.lead_workflow import Deps
 ROOT = Path(__file__).resolve().parents[3]
 TOTALS_FILE = ROOT / "apps" / "web" / "app" / "(app)" / "quality" / "results.json"
 CLAIMS = 30
+BUDGET_PER_LEAD = Decimal("0.50")  # above the most one lead's token limit can cost
 
 
 def _businesses(folder: Path, split: str) -> list[dict]:
     _, rows = read_csv((folder / "businesses.csv").read_bytes())
     return [r for r in rows if r["split"] == split]
+
+
+def _write(path: Path, content: str) -> None:
+    """All or nothing: an interrupted write leaves the old file."""
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(content, encoding="utf-8")
+    os.replace(partial, path)
+
+
+def _refuse_other_work(folder: Path, split: str) -> None:
+    """The queue is shared, so other people's queued leads would use this run's quota."""
+    remembered = folder / f"run-{split}.json"
+    own = json.loads(remembered.read_text())["workspace_id"] if remembered.exists() else None
+    engine = create_engine(get_settings().migration_database_url)
+    with engine.connect() as c:
+        waiting = c.execute(
+            text(
+                "select count(*) from jobs j join executions e on e.id = j.execution_id "
+                "where j.status in ('QUEUED', 'RUNNING') and e.status in ('QUEUED', 'RUNNING') "
+                "and j.workspace_id::text is distinct from :own"
+            ),
+            {"own": own},
+        ).scalar()
+    engine.dispose()
+    if waiting:
+        raise SystemExit(f"{waiting} other leads are queued: finish or cancel their runs first")
 
 
 def _set_up(folder: Path, split: str, rows: list[dict], country: str) -> dict:
@@ -82,7 +111,6 @@ def _set_up(folder: Path, split: str, rows: list[dict], country: str) -> dict:
             categories=categories,
             service_profile_id=service.id,
             target_count=len(rows),
-            budget_usd=5,
         )
         s.add(campaign)
         s.flush()
@@ -96,19 +124,26 @@ def _set_up(folder: Path, split: str, rows: list[dict], country: str) -> dict:
             )
             leads[row["id"]] = str(added.lead_id)
         state = {"workspace_id": str(workspace_id), "campaign_id": str(campaign.id), "leads": leads}
-    remembered.write_text(json.dumps(state), encoding="utf-8")
+    _write(remembered, json.dumps(state))
     return state
 
 
-def _research(workspace_id: uuid.UUID, campaign_id: uuid.UUID, deps: Deps) -> Execution:
+def _research(
+    workspace_id: uuid.UUID, campaign_id: uuid.UUID, deps: Deps, retry_failed: bool
+) -> Execution:
     """Start or resume the run and work until it stops."""
     with workspace_session(workspace_id) as s:
         campaign = s.get(Campaign, campaign_id)
+        campaign.budget_usd = BUDGET_PER_LEAD * campaign.target_count
         run = s.scalars(select(Execution).where(Execution.campaign_id == campaign_id)).first()
         if run is None:
             run = runs.start_run(s, campaign)
         elif run.status == "PAUSED":
             runs.resume(s, campaign)
+        if retry_failed:
+            for job in _failed(s, run.id):
+                job.status, job.attempts, job.error, job.run_after = "QUEUED", 0, None, None
+                run.status, run.completed_at = "RUNNING", None
         run_id = run.id
     while True:
         if run_once(deps, "quality"):
@@ -119,6 +154,21 @@ def _research(workspace_id: uuid.UUID, campaign_id: uuid.UUID, deps: Deps) -> Ex
                 s.expunge(run)
                 return run
         deps.sleep(1)  # a retry is waiting, or a stopped runner's lease has not run out
+
+
+def _failed(session, execution_id: uuid.UUID) -> list[Job]:
+    query = select(Job).where(Job.execution_id == execution_id, Job.status == "FAILED")
+    return list(session.scalars(query))
+
+
+def _marks(path: Path) -> dict:
+    """What a person has written in the claims file's `backed` column."""
+    _, rows = read_csv(path.read_bytes())
+    marks = [m for r in rows if (m := r.get("backed", "").casefold()) in ("yes", "no")]
+    return {
+        "claims_checked": len(marks),
+        "claims_backed": marks.count("yes") / len(marks) if marks else None,
+    }
 
 
 def _result(session, key: str, lead_id: uuid.UUID, execution_id: uuid.UUID) -> dict:
@@ -150,6 +200,8 @@ def _result(session, key: str, lead_id: uuid.UUID, execution_id: uuid.UUID) -> d
 
 def _write_claims(session, path: Path, execution_id: uuid.UUID) -> None:
     """A sample of claims for a person to check against their sources."""
+    if path.exists():
+        return  # it may already hold the person's marks
     found = session.scalars(
         select(Evidence)
         .join(ResearchReport, ResearchReport.id == Evidence.report_id)
@@ -184,7 +236,13 @@ def rescored(results: list[dict]) -> list[dict]:
 
 
 def run(
-    split: str, folder: Path, deps: Deps, country: str, totals_file: Path | None = None
+    split: str,
+    folder: Path,
+    deps: Deps,
+    country: str,
+    totals_file: Path | None = None,
+    model: str | None = None,
+    accept_misses: bool = False,
 ) -> dict | None:
     """Research one split and return the totals, or None if the run paused."""
     pass_mark = None
@@ -200,26 +258,42 @@ def run(
     labels = read_labels((folder / "labels.csv").read_bytes(), {r["id"] for r in rows})
     if missing := {r["id"] for r in rows} - labels.keys():
         raise SystemExit(f"labels.csv has no row for: {', '.join(sorted(missing))}")
+    _refuse_other_work(folder, split)
     state = _set_up(folder, split, rows, country)
+    if model and state.setdefault("model", model) != model:
+        raise SystemExit(f"This run started with the model {state['model']}, not {model}")
+    _write(folder / f"run-{split}.json", json.dumps(state))
     workspace_id = uuid.UUID(state["workspace_id"])
 
-    execution = _research(workspace_id, uuid.UUID(state["campaign_id"]), deps)
+    campaign_id = uuid.UUID(state["campaign_id"])
+    execution = _research(workspace_id, campaign_id, deps, not accept_misses)
     if execution.status == "PAUSED":
         print(f"Paused: {execution.pause_reason}. Run the same command again later.")
         return None
 
+    claims = folder / f"claims-{split}.csv"
     with workspace_session(workspace_id) as s:
+        failed = _failed(s, execution.id)
+        if failed and not accept_misses:
+            errors = ", ".join(sorted({j.error or "unknown" for j in failed}))
+            raise SystemExit(
+                f"{len(failed)} leads failed ({errors}); nothing was published. Fix the cause and "
+                "run again, or add --accept-misses to count them as misses"
+            )
         results = [
             _result(s, key, uuid.UUID(lead), execution.id) for key, lead in state["leads"].items()
         ]
-        _write_claims(s, folder / f"claims-{split}.csv", execution.id)
-    (folder / f"results-{split}.json").write_text(json.dumps(results), encoding="utf-8")
+        _write_claims(s, claims, execution.id)
 
-    out = totals(labels, results)
+    out = {**totals(labels, results), **_marks(claims)}
+    if len(out["models"]) > 1:
+        raise SystemExit(f"More than one model answered ({out['models']}); nothing was published")
     if totals_file:
         saved = json.loads(totals_file.read_text()) if totals_file.exists() else {}
         saved[split] = {**out, "date": date.today().isoformat(), "pass_mark": pass_mark}
-        totals_file.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+        _write(totals_file, json.dumps(saved, indent=2) + "\n")
+    # Written last: for the final set this file is what stops a second run.
+    _write(folder / f"results-{split}.json", json.dumps(results))
     return out
 
 
@@ -228,8 +302,11 @@ def table(out: dict) -> str:
     for name in ("status_agreement", "fit_agreement", "opportunity_agreement", "valid_output"):
         if out[name] is not None:
             lines.append(f"{name:<24}{out[name]:.0%}")
+    lines.append(f"{'duplicates left':<24}{out['duplicates_left']:.1%}")
+    if out.get("claims_backed") is not None:
+        lines.append(f"{'claims backed':<24}{out['claims_backed']:.0%} of {out['claims_checked']}")
     lines.append(f"{'cost per lead':<24}${out['cost_per_lead_usd']:.4f}")
-    lines.append(f"{'AI seconds per lead':<24}{out['seconds_per_lead']:.0f}")
+    lines.append(f"{'AI call seconds':<24}{out['seconds_per_lead']:.0f}")
     lines.append(f"{'models':<24}{', '.join(out['models'])}")
     for person, app in out["confusion"].items():
         lines.append(f"  person said {person}: app said {app}")
@@ -241,6 +318,7 @@ def main() -> None:
     parser.add_argument("split", choices=["tune", "final"])
     parser.add_argument("--country", help="two letters, for reading phone numbers")
     parser.add_argument("--rescore", action="store_true")
+    parser.add_argument("--accept-misses", action="store_true")
     args = parser.parse_args()
     folder = ROOT / "evaluation" / "private"
 
@@ -261,7 +339,16 @@ def main() -> None:
     from app.modules.research.fetcher import SafeFetcher
 
     deps = Deps(llm=make_llm(), fetcher=SafeFetcher(), sleep=time.sleep)
-    if out := run(args.split, folder, deps, args.country.upper(), TOTALS_FILE):
+    out = run(
+        args.split,
+        folder,
+        deps,
+        args.country.upper(),
+        TOTALS_FILE,
+        model=settings.llm_model,
+        accept_misses=args.accept_misses,
+    )
+    if out:
         print(table(out))
 
 

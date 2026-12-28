@@ -51,7 +51,9 @@ docker compose stop worker
 docker compose start worker
 ```
 
-A run that hits the daily quota pauses; the same command carries on later. `tune --rescore` tries
+A run that hits the daily quota pauses; the same command carries on later. If a lead fails,
+nothing is published until it succeeds, or you add `--accept-misses`. To publish how many claims
+are backed, write yes or no in the `backed` column of the claims file and run the command again. `tune --rescore` tries
 new weights on the saved answers with no AI calls. `final` runs once, after the pass mark is saved in
 `evaluation/pass-mark.json`. Totals appear on the Quality screen after the web app is rebuilt.
 

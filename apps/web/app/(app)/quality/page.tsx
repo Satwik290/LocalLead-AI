@@ -13,6 +13,9 @@ type Totals = {
   cost_per_lead_usd: number;
   seconds_per_lead: number;
   models: string[];
+  duplicates_left: number;
+  claims_checked: number;
+  claims_backed: number | null;
   confusion: Record<string, Record<string, number>>;
 };
 
@@ -32,8 +35,14 @@ function Split({ totals }: { totals: Totals }) {
     ["Opportunity level matches", percent(totals.opportunity_agreement), "Reported"],
     ["Valid AI output after retries",
       totals.valid_output === null ? "—" : percent(totals.valid_output), "At least 99%"],
+    ["Claims backed by evidence, checked by a person",
+      totals.claims_backed === null
+        ? "Not checked"
+        : `${percent(totals.claims_backed)} of ${totals.claims_checked}`,
+      "At least 95%"],
+    ["Duplicates left in a made-up test set", percent(totals.duplicates_left), "Under 2%"],
     ["Estimated cost per business", `$${totals.cost_per_lead_usd.toFixed(4)}`, "Reported"],
-    ["AI time per business", `${Math.round(totals.seconds_per_lead)}s`, "Reported"],
+    ["AI call time per business, with the pacing wait", `${Math.round(totals.seconds_per_lead)}s`, "Reported"],
   ];
   return (
     <>
@@ -79,7 +88,8 @@ export default function Quality() {
       <h1 className="text-2xl font-semibold">Quality</h1>
       <p className="text-sm">
         How often the app agrees with one person on real businesses. The sets are small, one person
-        labelled them and one AI model is used, so read the figures with care.
+        labelled them and one AI model is used, so read the figures with care. The app is told that every
+        industry and city in the set is a target, so it almost never rates fit as low.
       </p>
       {SPLITS.map(([split, title]) => (
         <section key={split} className="grid gap-2">

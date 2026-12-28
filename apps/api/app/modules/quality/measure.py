@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.modules.leads.importer import read_csv
+from app.modules.quality.pairs import duplicates_left
 
 LEVELS = ("low", "medium", "high")
 STATUSES = ("QUALIFIED", "POTENTIAL", "NOT_QUALIFIED", "NEEDS_REVIEW")
@@ -68,5 +69,6 @@ def totals(labels: dict[str, Label], results: list[dict]) -> dict:
         "cost_per_lead_usd": float(sum(Decimal(r["cost_usd"]) for r in results) / count)
         if count else 0,
         "seconds_per_lead": sum(r["seconds"] for r in results) / count if count else 0,
+        "duplicates_left": duplicates_left(),
         "models": sorted({m for r in results for m in r["models"]}),
     }  # fmt: skip
