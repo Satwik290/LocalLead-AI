@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Drafts } from "@/components/drafts";
 import { EvidenceList } from "@/components/evidence-list";
 import { Problem } from "@/components/field";
+import { StageSelect } from "@/components/stage-select";
+import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
 import { api, type Schema } from "@/lib/api";
 import { label } from "@/lib/format";
@@ -22,6 +24,15 @@ export default function LeadPage() {
   const numbers = new Map(evidence.map((e, i) => [e.id, i + 1]));
   const reason = score?.reasons.find((r) => r.question === open);
   const canConfirm = score?.website_status === "none_listed";
+
+  async function move(stage: string) {
+    try {
+      await api(`/leads/${id}/stage`, { method: "PUT", body: { stage } });
+      await lead.reload();
+    } catch (e) {
+      setProblem((e as Error).message);
+    }
+  }
 
   async function confirm() {
     try {
@@ -46,6 +57,10 @@ export default function LeadPage() {
           </p>
         )}
       </header>
+      <div className="flex items-center gap-2 text-sm">
+        <span aria-hidden>Stage</span>
+        <StageSelect name="Stage" value={lead.data.status} onChange={move} />
+      </div>
       {!score && <p>Not researched yet. Start research from its campaign.</p>}
       {score && (
         <>
@@ -100,6 +115,7 @@ export default function LeadPage() {
           </div>
         </>
       )}
+      <Timeline leadId={id} stamp={lead.data.status} />
     </>
   );
 }

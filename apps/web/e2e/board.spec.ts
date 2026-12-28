@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+import { addLead, createCampaign, createService, newUser } from "./helpers";
+
+test("move a lead on the board and keep a note", async ({ page }) => {
+  await newUser(page);
+  await createService(page);
+  await createCampaign(page);
+  await addLead(page, "Blue Door Lodge");
+  await expect(page.getByText("Lead added")).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
+
+  await page.getByRole("link", { name: "Board", exact: true }).click();
+  await expect(page.getByRole("region", { name: "New (1)" })).toContainText("Blue Door Lodge");
+  await expect(page.getByRole("region", { name: "Won (0)" })).toBeVisible();
+  const stage = page.getByLabel("Stage of Blue Door Lodge");
+  await stage.focus();
+  await stage.selectOption({ label: "Meeting" });
+  await expect(page.getByRole("region", { name: "Meeting (1)" })).toContainText("Blue Door Lodge");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByRole("link", { name: "Blue Door Lodge" }).click();
+  await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("MEETING");
+  await expect(page.getByText("New → Meeting")).toBeVisible();
+  await page.getByLabel("Note").fill("Call <b>Friday</b>");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await expect(page.getByText("Call <b>Friday</b>")).toBeVisible();
+  await expect(page.getByLabel("Note")).toHaveValue("");
+});

@@ -25,6 +25,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link href="/services">Services</Link>
           <Link href="/campaigns">Campaigns</Link>
           <Link href="/leads">Leads</Link>
+          <Link href="/board">Board</Link>
           <Link href="/drafts">Drafts</Link>
           <Link href="/quality">Quality</Link>
           <Button variant="ghost" size="sm" className="ml-auto" onClick={logOut}>

@@ -86,7 +86,7 @@ record evidence, then judge and score. Choices worth explaining:
 ## Known limits
 
 - Pages that need JavaScript are not rendered; they are reported as unreadable.
-- No business discovery, stage board or notes yet.
+- No business discovery yet. Stages are moved by hand; nothing moves a lead on its own.
 - Sending is simulated. Recipients are the imported or typed email or phone; contacts on websites
   are not collected.
 - The AI cost shown is an estimate from list prices.
