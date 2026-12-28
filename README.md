@@ -86,7 +86,9 @@ record evidence, then judge and score. Choices worth explaining:
 ## Known limits
 
 - Pages that need JavaScript are not rendered; they are reported as unreadable.
-- No drafts, approvals or business discovery yet.
+- No business discovery, stage board or notes yet.
+- Sending is simulated. Recipients are the imported or typed email or phone; contacts on websites
+  are not collected.
 - The AI cost shown is an estimate from list prices.
 - A run researches only leads that have no score in that campaign yet.
 - Duplicates cannot be merged while research on either one is unfinished.

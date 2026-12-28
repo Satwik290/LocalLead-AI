@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { Drafts } from "@/components/drafts";
 import { EvidenceList } from "@/components/evidence-list";
 import { Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export default function LeadPage() {
             Fit {score.fit} · Opportunity {score.opportunity} · Relevance {score.relevance} ·
             Confidence {score.confidence}
           </p>
+          <Drafts key={score.revision} leadId={id} numbers={numbers} />
           {canConfirm && (
             <div className="grid justify-items-start gap-2 rounded-md border p-3 text-sm">
               <p>No website is listed. If you have checked that there is none, say so.</p>
