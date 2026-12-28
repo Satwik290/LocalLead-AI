@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { api, type Schema } from "@/lib/api";
-import { label } from "@/lib/format";
+import { day, label } from "@/lib/format";
 import { useLoad } from "@/lib/use-load";
 
 const EVENTS = ["lead_started", "page_read", "evidence_rejected", "lead_scored", "lead_failed",
-  "run_paused", "run_resumed", "run_finished"]; // prettier-ignore
+  "lead_retry", "run_paused", "run_resumed", "run_cancelled", "run_finished"]; // prettier-ignore
 
 type Props = { campaignId: string; budget: string; onChange: () => void };
 
@@ -50,7 +51,9 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, runId, reload]);
 
-  async function act(action: "execute" | "resume") {
+  async function act(action: "execute" | "resume" | "pause" | "cancel") {
+    const question = "Cancel this run? Leads not yet researched stay unscored.";
+    if (action === "cancel" && !window.confirm(question)) return;
     try {
       if (action === "resume") {
         await api(`/campaigns/${campaignId}`, { method: "PATCH", body: { budget_usd: raised } });
@@ -58,6 +61,7 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
       await api(`/campaigns/${campaignId}/${action}`, { method: "POST" });
       setProblem("");
       reload();
+      onChange();
     } catch (e) {
       setProblem((e as Error).message);
     }
@@ -70,7 +74,8 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
         <div data-testid="run-progress" aria-live="polite" className="text-sm">
           <p>
             {label(run.status)} · {run.done} of {run.total} done
-            {run.failed > 0 && `, ${run.failed} failed`} · AI cost so far $
+            {run.failed > 0 && `, ${run.failed} failed`}
+            {run.cancelled > 0 && `, ${run.cancelled} cancelled`} · AI cost so far $
             {Number(run.spent_usd).toFixed(4)}
           </p>
           {run.pause_reason && <p>{run.pause_reason}</p>}
@@ -78,17 +83,34 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
         </div>
       )}
       <Problem message={problem || runs.error} />
-      {run?.status === "PAUSED" ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label="AI budget (USD)" type="number" min={0.1} max={10} step={0.1} value={raised}
-            onChange={(e) => setRaised(e.target.value)} /> {/* prettier-ignore */}
-          <Button onClick={() => act("resume")}>Resume research</Button>
-        </div>
-      ) : (
-        <Button className="justify-self-start" disabled={running} onClick={() => act("execute")}>
-          Start research
-        </Button>
-      )}
+      <div className="flex flex-wrap items-end gap-2">
+        {run?.status === "PAUSED" ? (
+          <>
+            <Field label="AI budget (USD)" type="number" min={0.1} max={10} step={0.1} value={raised}
+              onChange={(e) => setRaised(e.target.value)} /> {/* prettier-ignore */}
+            <Button onClick={() => act("resume")}>Resume research</Button>
+          </>
+        ) : (
+          <Button disabled={running} onClick={() => act("execute")}>
+            Start research
+          </Button>
+        )}
+        {running && (
+          <Button variant="outline" onClick={() => act("pause")}>
+            Pause
+          </Button>
+        )}
+        {(running || run?.status === "PAUSED") && (
+          <Button variant="destructive" onClick={() => act("cancel")}>
+            Cancel
+          </Button>
+        )}
+      </div>
+      {runs.data?.map((r) => (
+        <Link key={r.id} className="text-sm underline" href={`/runs/${r.id}`}>
+          Run history · {day(r.created_at)} · {label(r.status)}
+        </Link>
+      ))}
     </section>
   );
 }

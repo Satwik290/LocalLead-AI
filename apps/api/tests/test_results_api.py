@@ -65,3 +65,21 @@ def test_dashboard_totals(logged_in):
     assert sum(d["by_status"].values()) == 2
     assert d["average_score"] > 0 and float(d["ai_cost_usd"]) > 0
     assert len(d["campaigns"]) == 1
+
+
+def test_run_history_shows_steps_retries_and_cost(logged_in):
+    ids = queued(logged_in.workspace_id, leads=2)
+    drain(ScoringLLM(failing="Hotel BBBBBB"))
+    url = f"/api/v1/executions/{ids.execution_id}/history"
+    r = logged_in.get(url)
+    assert r.status_code == 200, r.text
+    good, bad = r.json()
+    assert good["status"] == "DONE" and good["input_tokens"] > 0 and float(good["cost_usd"]) > 0
+    assert "lead_scored" in [s["type"] for s in good["steps"]]
+    assert (bad["status"], bad["attempts"], bad["error"]) == ("FAILED", 3, "RuntimeError")
+    assert [s["detail"] for s in bad["steps"] if s["type"] == "lead_retry"] == ["RuntimeError"] * 2
+    assert bad["ai_failures"] == 3
+    assert '"answer"' not in r.text and '"claim"' not in r.text
+    with TestClient(logged_in.app, headers={"Origin": ORIGIN}) as other:
+        register(other, email="other@example.com")
+        assert other.get(url).status_code == 404

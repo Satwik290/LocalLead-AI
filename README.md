@@ -49,6 +49,9 @@ npm run test:e2e                           # no AI calls, no real websites
 | worker | Takes one lead at a time from a PostgreSQL queue and runs its research |
 | PostgreSQL | Data, the queue and the research checkpoints |
 
+A lead whose worker is killed is picked up again after its 2-minute lease and carries on from its
+last finished step. A run can be paused or cancelled between steps.
+
 Research is a LangGraph thread per lead: read the home page, let the AI choose the next page or
 record evidence, then judge and score. Choices worth explaining:
 
@@ -66,7 +69,7 @@ record evidence, then judge and score. Choices worth explaining:
 ## Known limits
 
 - Pages that need JavaScript are not rendered; they are reported as unreadable.
-- No cancel button, run history screen, drafts, approvals or business discovery yet.
+- No drafts, approvals or business discovery yet.
 - The AI cost shown is an estimate from list prices.
 - A run researches only leads that have no score in that campaign yet.
 - Duplicates cannot be merged while research on either one is unfinished.

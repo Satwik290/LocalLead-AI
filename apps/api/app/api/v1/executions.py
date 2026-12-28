@@ -7,13 +7,13 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.common import get_owned
 from app.core.database import workspace_session
 from app.core.security import Context, current_context
-from app.models import Campaign, Execution, RunEvent
+from app.models import AiCall, Business, Campaign, Execution, Job, Lead, RunEvent
 from app.modules import runs
 
 router = APIRouter()
@@ -34,6 +34,40 @@ class ExecutionOut(BaseModel):
     spent_usd: Decimal
     created_at: datetime
     completed_at: datetime | None
+
+
+class StepOut(BaseModel):
+    type: str
+    at: datetime
+    detail: str | None
+
+
+class LeadRunOut(BaseModel):
+    lead_id: uuid.UUID
+    name: str
+    status: str
+    attempts: int
+    error: str | None
+    input_tokens: int
+    output_tokens: int
+    cost_usd: Decimal
+    ai_seconds: float
+    ai_failures: int
+    steps: list[StepOut]
+
+
+def _detail(event: RunEvent) -> str | None:
+    """Only what is safe to show: never the AI's own words."""
+    data = event.data
+    if event.type == "lead_scored":
+        return f"{data['total']} {data['status']}"
+    field = {
+        "page_read": "url",
+        "evidence_rejected": "reason",
+        "lead_retry": "error",
+        "lead_failed": "error",
+    }.get(event.type)
+    return data.get(field) if field else None
 
 
 def _out(session, run: Execution) -> ExecutionOut:
@@ -115,6 +149,65 @@ def read_all(
 def read(execution_id: uuid.UUID, context: Context = Depends(current_context)) -> ExecutionOut:
     with workspace_session(context.workspace_id) as s:
         return _out(s, get_owned(s, Execution, execution_id, context.workspace_id))
+
+
+@router.get("/executions/{execution_id}/history")
+def history(
+    execution_id: uuid.UUID, context: Context = Depends(current_context)
+) -> list[LeadRunOut]:
+    """What happened to each lead in a run."""
+    with workspace_session(context.workspace_id) as s:
+        get_owned(s, Execution, execution_id, context.workspace_id)
+        jobs = s.execute(
+            select(Job, Business.name)
+            .join(Lead, Lead.id == Job.lead_id)
+            .join(Business, Business.id == Lead.business_id)
+            .where(Job.execution_id == execution_id)
+            .order_by(Job.created_at, Job.id)
+        ).all()
+        used = {
+            row.job_id: row
+            for row in s.execute(
+                select(
+                    AiCall.job_id,
+                    func.sum(AiCall.input_tokens).label("input_tokens"),
+                    func.sum(AiCall.output_tokens).label("output_tokens"),
+                    func.sum(AiCall.cost).label("cost_usd"),
+                    func.sum(AiCall.latency_ms).label("ms"),
+                    func.count().filter(AiCall.status.in_(("invalid", "failed"))).label("failures"),
+                )
+                .where(AiCall.execution_id == execution_id)
+                .group_by(AiCall.job_id)
+            )
+        }
+        steps: dict[uuid.UUID, list[StepOut]] = {}
+        for event in s.scalars(
+            select(RunEvent)
+            .where(RunEvent.execution_id == execution_id, RunEvent.lead_id.is_not(None))
+            .order_by(RunEvent.seq)
+        ):
+            steps.setdefault(event.lead_id, []).append(
+                StepOut(type=event.type, at=event.created_at, detail=_detail(event))
+            )
+        found = []
+        for job, name in jobs:
+            u = used.get(job.id)
+            found.append(
+                LeadRunOut(
+                    lead_id=job.lead_id,
+                    name=name,
+                    status=job.status,
+                    attempts=job.attempts,
+                    error=job.error,
+                    input_tokens=u.input_tokens if u else 0,
+                    output_tokens=u.output_tokens if u else 0,
+                    cost_usd=u.cost_usd if u else Decimal(0),
+                    ai_seconds=u.ms / 1000 if u else 0,
+                    ai_failures=u.failures if u else 0,
+                    steps=steps.get(job.lead_id, []),
+                )
+            )
+        return found
 
 
 def _stream(workspace_id: uuid.UUID, execution_id: uuid.UUID, last: int):
