@@ -302,3 +302,54 @@ def test_pause_and_cancel_need_a_run(logged_in):
     assert post_run(logged_in, ids, "cancel").status_code == 200
     assert post_run(logged_in, ids, "cancel").status_code == 409
     assert post_run(logged_in, ids, "pause").status_code == 409
+
+
+def overtaken(ids, then=None, finish=True):
+    """w1 stalls past its lease inside a step, w2 takes the lead over, then w1 wakes up."""
+    done = []
+
+    def stall(node):
+        if node != "decide" or done:
+            return
+        done.append(True)
+        expire_leases(ids.workspace_id)
+        other = Deps(llm=DemoLLM(), fetcher=FixtureFetcher(SITES))
+        with ThreadPoolExecutor(1) as pool:  # its own context, as another process would have
+            if finish:
+                pool.submit(run_once, other, "w2").result()
+            else:
+                pool.submit(claim_job, "w2").result()
+        if then:
+            raise then
+
+    run_once(Deps(llm=DemoLLM(), fetcher=FixtureFetcher(SITES), after_node=stall), "w1")
+    assert done
+
+
+@pytest.mark.parametrize("then", [None, QuotaExhausted(), RuntimeError("late")])
+def test_a_stale_worker_cannot_undo_a_finished_run(logged_in, then):
+    ids = with_site(logged_in.workspace_id)
+    overtaken(ids, then)
+    assert view(logged_in, ids.execution_id)["status"] == "COMPLETED"
+    assert job_states(ids) == [("DONE", 2)]
+
+
+@pytest.mark.parametrize("then", [None, QuotaExhausted(), RuntimeError("late")])
+def test_a_stale_worker_leaves_the_new_owners_lease_alone(logged_in, then):
+    ids = with_site(logged_in.workspace_id)
+    overtaken(ids, then, finish=False)
+    with workspace_session(ids.workspace_id) as s:
+        job = s.get(Job, ids.job_id)
+        assert (job.status, job.lease_owner) == ("RUNNING", "w2")
+    assert view(logged_in, ids.execution_id)["status"] == "RUNNING"
+
+
+def test_giving_up_respects_a_cancel(logged_in, monkeypatch):
+    ids = with_site(logged_in.workspace_id)
+    for _ in range(3):
+        claim_job("dead")
+        expire_leases(ids.workspace_id)
+    claim = claim_job("w1")
+    assert post_run(logged_in, ids, "cancel").status_code == 200
+    worker.process(claim, Deps(llm=DemoLLM(), fetcher=FixtureFetcher(SITES)), "w1")
+    assert job_states(ids) == [("CANCELLED", 4)]

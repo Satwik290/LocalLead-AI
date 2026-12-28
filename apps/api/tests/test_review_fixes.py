@@ -162,3 +162,15 @@ def test_each_campaign_shows_its_own_score(logged_in, campaign):
 )  # fmt: skip
 def test_directory_and_short_links_are_not_a_website(site):
     assert normalise_website(site).kind == "shared"
+
+
+def test_merge_keeps_the_run_history(logged_in, campaign):
+    add(logged_in, campaign["id"], "Hotel Example")
+    run(logged_in, campaign["id"])
+    drain(ScoringLLM())
+    add(logged_in, campaign["id"], "Hotel Exampel")
+    second = run(logged_in, campaign["id"])  # researches only the new one
+    drain(ScoringLLM())
+    assert merge(logged_in).status_code == 204
+    found = logged_in.get(f"/api/v1/executions/{second}/history").json()
+    assert "lead_scored" in [s["type"] for s in found[0]["steps"]]

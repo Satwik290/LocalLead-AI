@@ -20,6 +20,7 @@ from app.models import (
     LeadScore,
     LeadSource,
     ResearchReport,
+    RunEvent,
     Workspace,
 )
 from app.modules.leads.dedupe import Identity, match
@@ -231,6 +232,9 @@ def _move_research(session: Session, keep: Lead, drop: Lead) -> None:
     for job in session.scalars(select(Job).where(Job.lead_id == drop.id)):
         if job.execution_id not in taken:
             job.lead_id = keep.id
+    for event in session.scalars(select(RunEvent).where(RunEvent.lead_id == drop.id)):
+        if event.execution_id not in taken:
+            event.lead_id = keep.id
 
 
 def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:

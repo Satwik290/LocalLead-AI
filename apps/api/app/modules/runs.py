@@ -79,11 +79,19 @@ def close_job(session: Session, job: Job, status: str, error: str | None = None)
     emit(session, run.workspace_id, run.id, None, "run_finished", status=run.status)
 
 
-def requeue(session: Session, job: Job) -> bool:
-    """Put a job back without using up an attempt. False if the user cancelled it."""
+def held(session: Session, job: Job, worker_id: str) -> bool:
+    """Lock the run, then say whether this worker still holds the job.
+
+    False once the user cancelled it, or another worker took over after the lease ran out.
+    """
     _lock(session, job.execution_id)
     session.refresh(job)
-    if job.status == "CANCELLED":
+    return job.lease_owner == worker_id
+
+
+def requeue(session: Session, job: Job, worker_id: str) -> bool:
+    """Put a job back without using up an attempt, if it is still ours."""
+    if not held(session, job, worker_id):
         return False
     job.status, job.attempts = "QUEUED", max(job.attempts - 1, 0)
     job.lease_owner = job.lease_expires_at = None
@@ -95,9 +103,9 @@ def _pause(session: Session, run: Execution, reason: str) -> None:
     emit(session, run.workspace_id, run.id, None, "run_paused", reason=reason)
 
 
-def pause(session: Session, job: Job, reason: str) -> None:
+def pause(session: Session, job: Job, worker_id: str, reason: str) -> None:
     """Stop the run for a reason that is not the lead's fault."""
-    if requeue(session, job):
+    if requeue(session, job, worker_id):
         run = _lock(session, job.execution_id)
         if run.status in ("QUEUED", "RUNNING"):
             _pause(session, run, reason)
