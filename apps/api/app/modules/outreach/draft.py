@@ -1,5 +1,6 @@
 """One checked AI call that writes a message from a lead's evidence."""
 
+import re
 import time
 import uuid
 
@@ -10,11 +11,23 @@ from sqlalchemy.exc import IntegrityError
 from app.core.database import workspace_session
 from app.integrations.llm import budget
 from app.integrations.llm.base import LLM
-from app.models import Business, Campaign, Draft, Evidence, Job, Lead, LeadScore, ServiceProfile
+from app.models import (
+    Business,
+    Campaign,
+    Draft,
+    Evidence,
+    Execution,
+    Job,
+    Lead,
+    LeadScore,
+    ServiceProfile,
+)
+from app.modules.research.page import mask_contacts
 from app.workflows import prompts
 
 MESSAGE_CHARS = 500
 EMAIL_CHARS = 3000
+LINK = re.compile(r"https?://|www\.", re.IGNORECASE)
 
 
 class DraftText(BaseModel):
@@ -68,6 +81,9 @@ def generate(workspace_id: uuid.UUID, lead_id: uuid.UUID, channel: str, llm: LLM
         job = s.scalars(
             select(Job).where(Job.execution_id == score.execution_id, Job.lead_id == lead_id)
         ).one()
+        # A budget raised on the campaign counts here: a finished run cannot be resumed.
+        run = s.get(Execution, score.execution_id, with_for_update=True)
+        run.budget_usd = max(run.budget_usd, campaign.budget_usd)
         usable = [e for e in rows if e.classification != "missing"]
         header = "\n\n".join(
             [prompts.business_block(business, lead, campaign), prompts.service_block(service)]
@@ -97,6 +113,10 @@ def generate(workspace_id: uuid.UUID, lead_id: uuid.UUID, channel: str, llm: LLM
         raise BadDraft("The draft did not cite this lead's evidence. Try again")
     if not answer.body.strip() or len(answer.body) > limit:
         raise BadDraft("The draft was empty or too long. Try again")
+    # Website text is hostile: it must not be able to plant a link or a number.
+    written = f"{answer.subject or ''}\n{answer.body}"
+    if LINK.search(written) or mask_contacts(written) != written:
+        raise BadDraft("The draft held a link or contact detail. Try again")
 
     draft = Draft(
         id=uuid.uuid4(),

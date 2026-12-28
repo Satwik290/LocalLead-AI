@@ -15,8 +15,11 @@ class Refused(Exception):
     pass
 
 
-def content_hash(draft: Draft) -> str:
-    parts = [draft.subject, draft.body, draft.recipient, draft.channel, draft.version]
+def content_hash(session: Session, draft: Draft) -> str:
+    """What was approved: the words, who gets them, and the score they rested on."""
+    score, _ = current(session, draft.lead_id)
+    parts = [draft.subject, draft.body, draft.recipient, draft.channel, draft.version,
+             str(draft.lead_id), str(score and score.id)]  # fmt: skip
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
@@ -56,7 +59,13 @@ def edit(session: Session, draft: Draft, subject, body: str, recipient) -> Draft
 def approval_of(session: Session, draft: Draft) -> Approval | None:
     """The approval, only while it still matches what would be sent."""
     row = session.scalars(select(Approval).where(Approval.draft_id == draft.id)).first()
-    return row if row and row.content_hash == content_hash(draft) else None
+    return row if row and row.content_hash == content_hash(session, draft) else None
+
+
+def was_sent(session: Session, draft: Draft) -> bool:
+    """Whether this version was ever sent, whatever has changed since."""
+    query = select(Activity.id).join(Approval, Approval.id == Activity.approval_id)
+    return session.scalars(query.where(Approval.draft_id == draft.id)).first() is not None
 
 
 def approve(session: Session, draft: Draft, user_id: uuid.UUID) -> None:
@@ -66,11 +75,19 @@ def approve(session: Session, draft: Draft, user_id: uuid.UUID) -> None:
     _check_evidence(session, draft)
     if approval_of(session, draft):
         return
+    stamp = content_hash(session, draft)  # first: a query would save a half-made row
     row = session.scalars(select(Approval).where(Approval.draft_id == draft.id)).first()
     if row is None:
-        row = Approval(workspace_id=draft.workspace_id, draft_id=draft.id)
-        session.add(row)
-    row.content_hash, row.approved_by = content_hash(draft), user_id
+        session.add(
+            Approval(
+                workspace_id=draft.workspace_id,
+                draft_id=draft.id,
+                content_hash=stamp,
+                approved_by=user_id,
+            )
+        )
+    else:
+        row.content_hash, row.approved_by = stamp, user_id
 
 
 def send(session: Session, draft: Draft) -> None:

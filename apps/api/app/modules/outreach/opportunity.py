@@ -18,6 +18,10 @@ def opportunity(service: str, snapshot: dict, evidence: list) -> Opportunity:
     used = [e for e in evidence if str(e.id) in cited]
     return Opportunity(
         service,
-        [str(e.id) for e in used if e.classification == "confirmed"],
+        [
+            str(e.id)
+            for e in used
+            if e.classification == "confirmed" and e.source != "provided by user"
+        ],
         [str(e.id) for e in used if e.classification == "inference"],
     )

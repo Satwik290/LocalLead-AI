@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Activity,
+    Approval,
     Business,
     Campaign,
     CampaignLead,
@@ -240,7 +241,10 @@ def _move_research(session: Session, keep: Lead, drop: Lead) -> None:
 
 
 def _move_outreach(session: Session, keep: Lead, drop: Lead) -> None:
-    """Drafts keep their history; a renumbered version no longer matches its approval."""
+    """Drafts keep their history, but nothing approved before a merge stays approved."""
+    both = select(Draft.id).where(Draft.lead_id.in_([keep.id, drop.id]))
+    for approval in session.scalars(select(Approval).where(Approval.draft_id.in_(both))):
+        approval.content_hash = ""
     for row in session.scalars(
         select(Draft).where(Draft.lead_id == drop.id).order_by(Draft.version)
     ):

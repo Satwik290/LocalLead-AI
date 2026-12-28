@@ -21,10 +21,16 @@ from app.integrations.llm.base import (
     RateLimited,
 )
 from app.integrations.llm.factory import make_llm
-from app.models import Activity, Business, Campaign, Draft, Lead, ServiceProfile, Workspace
+from app.models import Business, Campaign, Draft, Lead, ServiceProfile, Workspace
 from app.modules.leads.normalise import normalise_phone
 from app.modules.outreach import approval
-from app.modules.outreach.draft import BadDraft, NotResearched, current, generate
+from app.modules.outreach.draft import (
+    MESSAGE_CHARS,
+    BadDraft,
+    NotResearched,
+    current,
+    generate,
+)
 from app.modules.outreach.opportunity import opportunity
 
 router = APIRouter()
@@ -86,8 +92,6 @@ def get_llm() -> LLM:
 
 
 def _out(s: Session, draft: Draft) -> DraftOut:
-    given = approval.approval_of(s, draft)
-    sent = given and s.scalars(select(Activity).where(Activity.approval_id == given.id)).first()
     return DraftOut(
         **{
             name: getattr(draft, name)
@@ -95,8 +99,8 @@ def _out(s: Session, draft: Draft) -> DraftOut:
             if name not in ("lead_name", "approved", "sent")
         },
         lead_name=s.get(Business, s.get(Lead, draft.lead_id).business_id).name,
-        approved=given is not None,
-        sent=sent is not None,
+        approved=approval.approval_of(s, draft) is not None,
+        sent=approval.was_sent(s, draft),
     )
 
 
@@ -176,6 +180,10 @@ def update(
             country = s.get(Workspace, context.workspace_id).country
             if normalise_phone(recipient, country) is None:
                 raise HTTPException(422, "That is not a phone number")
+        if not body.body.strip():
+            raise HTTPException(422, "The message is empty")
+        if draft.channel == "message" and len(body.body) > MESSAGE_CHARS:
+            raise HTTPException(422, f"A phone message is at most {MESSAGE_CHARS} characters")
         return approval.edit(s, draft, body.subject, body.body, recipient)
 
     return _act(context, draft_id, change)

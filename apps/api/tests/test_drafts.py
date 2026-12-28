@@ -12,7 +12,7 @@ from app.api.v1.drafts import get_llm
 from app.core.database import workspace_session
 from app.integrations.llm.base import LLMResponse, QuotaExhausted
 from app.integrations.llm.demo import DemoLLM
-from app.models import Activity, Draft, Evidence, Execution, Lead
+from app.models import Activity, Campaign, Draft, Evidence, Execution, Lead
 from app.modules.leads.importer import merge_leads
 from app.modules.outreach.draft import DraftText
 from tests.conftest import ORIGIN, register
@@ -111,6 +111,7 @@ def test_quota_and_budget_stops_say_why_and_save_nothing(logged_in):
     with workspace_session(logged_in.workspace_id) as s:
         run = s.get(Execution, ids.execution_id)
         run.budget_usd = run.spent_usd
+        s.get(Campaign, ids.campaign_id).budget_usd = 0
     answer = make(logged_in, url)
     assert answer.status_code == 409 and "budget" in answer.json()["detail"]
     assert saved(logged_in, Draft) == []
@@ -195,3 +196,72 @@ def test_another_workspace_gets_nothing(logged_in):
         assert post(other, draft, "send").status_code == 404
         assert edit(other, draft).status_code == 404
         assert other.get("/api/v1/drafts").json() == []
+
+
+def approved(client, url):
+    draft = make(client, url).json()
+    assert post(client, draft, "approve").status_code == 200
+    return draft
+
+
+@pytest.mark.parametrize("merged_away", [0, 1])
+def test_a_merge_cancels_approval_even_without_a_clash(logged_in, merged_away):
+    ids, _ = researched(logged_in, leads=2, email="owner@hotel-example.in")
+    draft = approved(logged_in, f"/api/v1/leads/{ids.lead_ids[1]}")
+    keep, drop = ids.lead_ids[merged_away], ids.lead_ids[1 - merged_away]
+    with workspace_session(logged_in.workspace_id) as s:
+        merge_leads(s, s.get(Lead, keep), s.get(Lead, drop))
+    assert post(logged_in, draft, "send").status_code == 409
+
+
+def test_a_rescore_cancels_approval(logged_in):
+    ids = queued(logged_in.workspace_id, email="owner@hotel-example.in")
+    drain(DemoLLM())
+    use(logged_in, Writes())
+    url = f"/api/v1/leads/{ids.lead_id}"
+    draft = approved(logged_in, url)
+    assert logged_in.post(f"{url}/confirm-no-website").status_code == 200
+    assert post(logged_in, draft, "send").status_code == 409
+
+
+def test_a_raised_campaign_budget_applies_to_drafts(logged_in):
+    ids, url = researched(logged_in)
+    with workspace_session(logged_in.workspace_id) as s:
+        run = s.get(Execution, ids.execution_id)
+        run.budget_usd = run.spent_usd
+    assert make(logged_in, url).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "body", ["See http://evil.example", "Visit www.evil.example", "Call +91 98765 43210 today"]
+)
+def test_the_ai_cannot_put_links_or_contacts_in_a_draft(logged_in, body):
+    _, url = researched(logged_in)
+    use(logged_in, Writes(body=body))
+    assert make(logged_in, url).status_code == 502
+
+
+def test_a_sent_draft_stays_sent_after_a_merge(logged_in):
+    ids, url = researched(logged_in, leads=2, email="owner@hotel-example.in")
+    make(logged_in, url)
+    assert post(
+        logged_in, approved(logged_in, f"/api/v1/leads/{ids.lead_ids[1]}"), "send"
+    ).is_success
+    with workspace_session(logged_in.workspace_id) as s:
+        merge_leads(s, s.get(Lead, ids.lead_id), s.get(Lead, ids.lead_ids[1]))
+    latest = logged_in.get(f"{url}/drafts").json()["drafts"][0]
+    assert latest["sent"] and not latest["approved"]
+
+
+def test_imported_facts_are_not_called_observed_on_the_website(logged_in):
+    _, url = researched(logged_in, email="owner@hotel-example.in")
+    observed = logged_in.get(f"{url}/drafts").json()["opportunity"]["observed"]
+    typed = {str(e.id) for e in saved(logged_in, Evidence) if e.source == "provided by user"}
+    assert observed and not set(observed) & typed
+
+
+def test_edits_keep_the_message_limits(logged_in):
+    _, url = researched(logged_in)
+    draft = make(logged_in, url, "message").json()
+    assert edit(logged_in, draft, body="x" * 501).status_code == 422
+    assert edit(logged_in, draft, body="   ").status_code == 422

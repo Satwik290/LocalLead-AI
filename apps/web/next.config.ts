@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
   },
   compress: false, // gzip would hold back live progress events
+  experimental: { proxyTimeout: 180_000 }, // writing a draft can outlast the 30s default
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
