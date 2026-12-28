@@ -247,7 +247,7 @@ def start(state: LeadState, deps: Deps) -> LeadState:
         for key, values in _imported(case).items():
             _save(s, workspace_id, report.id, case.lead.id, f"import:{key}", **values)
         emit(s, workspace_id, case.execution.id, case.lead.id, "lead_started",
-             name=case.business.name)  # fmt: skip
+             key=f"{case.lead.id}:started", name=case.business.name)  # fmt: skip
         stored = _pages(s, report.id)
         report_id, lead_id = report.id, case.lead.id
         url, site = case.business.website, case.business.normalized_domain
@@ -358,19 +358,28 @@ def act(state: LeadState, deps: Deps) -> LeadState:
                 if not page.readable:
                     notes.append(f"could not read {url[:200]}: {page.reason}")
                 with workspace_session(workspace_id) as s:
-                    emit(s, workspace_id, execution_id, lead_id, "page_read", url=page.url)
+                    emit(
+                        s,
+                        workspace_id,
+                        execution_id,
+                        lead_id,
+                        "page_read",
+                        key=f"{lead_id}:page:{state['step']}",
+                        url=page.url,
+                    )
             except FetchError as e:
                 notes.append(f"could not read {url[:200]}: {e.code}")
 
     elif step.action == "record_evidence":
         with workspace_session(workspace_id) as s:
             view = _view(state, _pages(s, report_id), _evidence(s, report_id))
-            for draft in step.items[:20]:
+            for index, draft in enumerate(step.items[:20]):
                 try:
                     accepted = rules.accept(draft, view)
                 except rules.Rejected as e:
                     notes.append(f"rejected ({e}): {draft.claim[:80]}")
                     emit(s, workspace_id, execution_id, lead_id, "evidence_rejected",
+                         key=f"{lead_id}:rejected:{state['step']}:{index}",
                          reason=str(e), claim=draft.claim[:200])  # fmt: skip
                     continue
                 _save_accepted(s, workspace_id, report_id, lead_id, accepted)
@@ -490,7 +499,8 @@ def score(state: LeadState, deps: Deps) -> LeadState:
         )  # fmt: skip
         case.lead.qualification = result.status
         emit(s, workspace_id, case.execution.id, case.lead.id, "lead_scored",
-             name=case.business.name, total=str(result.total), status=result.status)  # fmt: skip
+             key=f"{case.lead.id}:scored", name=case.business.name,
+             total=str(result.total), status=result.status)  # fmt: skip
     return {}
 
 

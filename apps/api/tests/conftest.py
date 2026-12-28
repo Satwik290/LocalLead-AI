@@ -154,7 +154,7 @@ def foreign_service(ws_b):
         return row.id
 
 
-def make_run(ws, budget="2.00", leads=1, **lead_fields):
+def make_run(ws, budget="2.00", leads=1, websites=None, **lead_fields):
     """A campaign run with one queued job per lead, built directly in the database."""
     from decimal import Decimal
     from types import SimpleNamespace
@@ -195,8 +195,9 @@ def make_run(ws, budget="2.00", leads=1, **lead_fields):
         s.flush()
         lead_ids, job_ids = [], []
         for n in range(leads):
+            own = {"website": websites[n]} if websites else {}
             row = LeadRow(
-                **({"name": f"Hotel {'ABCDEFGHIJ'[n] * 6}", "city": "Puri"} | lead_fields)
+                **({"name": f"Hotel {'ABCDEFGHIJ'[n] * 6}", "city": "Puri"} | lead_fields | own)
             )
             lead_ids.append(add_lead(s, campaign.id, row, "csv").lead_id)
             job = Job(workspace_id=ws, execution_id=execution.id, lead_id=lead_ids[-1])

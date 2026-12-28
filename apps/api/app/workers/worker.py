@@ -63,12 +63,15 @@ def _keep_lease(claim: Claim, worker_id: str, done: threading.Event) -> None:
             log.exception("could not renew the lease of job %s", claim.id)
 
 
+def _name(session, lead_id: uuid.UUID) -> str:
+    return session.get(Business, session.get(Lead, lead_id).business_id).name
+
+
 def _fail(claim: Claim, error: str) -> None:
     with workspace_session(claim.workspace_id) as s:
         job = s.get(Job, claim.id)
-        lead = s.get(Lead, job.lead_id)
         emit(s, claim.workspace_id, job.execution_id, job.lead_id, "lead_failed",
-             name=s.get(Business, lead.business_id).name, error=error)  # fmt: skip
+             key=f"{job.lead_id}:failed", name=_name(s, job.lead_id), error=error)  # fmt: skip
         runs.close_job(s, job, "FAILED", error)
 
 
@@ -99,6 +102,9 @@ def process(claim: Claim, deps: Deps, worker_id: str) -> None:
                 job.status, job.lease_owner, job.lease_expires_at = "QUEUED", None, None
                 wait = RETRY_SECONDS[claim.attempts - 1]
                 job.run_after = datetime.now(UTC) + timedelta(seconds=wait)
+                emit(s, claim.workspace_id, job.execution_id, job.lead_id, "lead_retry",
+                     key=f"{job.lead_id}:retry:{claim.attempts}",
+                     name=_name(s, job.lead_id), error=type(e).__name__)  # fmt: skip
     else:
         with workspace_session(claim.workspace_id) as s:
             runs.close_job(s, s.get(Job, claim.id), "DONE")
