@@ -40,6 +40,21 @@ npm run test:e2e                           # no AI calls, no real websites
 
 `scripts/check_llm.py` sends one made-up page to the real provider to prove the key works.
 
+### Measure the judgement
+
+Label the set first (see `evaluation/README.md`), empty `OPENROUTER_API_KEY` so one model is used,
+then run it from `apps/api`:
+
+```
+docker compose stop worker
+.venv\Scripts\python -m app.quality tune --country IN
+docker compose start worker
+```
+
+A run that hits the daily quota pauses; the same command carries on later. `tune --rescore` tries
+new weights on the saved answers with no AI calls. `final` runs once, after the pass mark is saved in
+`evaluation/pass-mark.json`. Totals appear on the Quality screen after the web app is rebuilt.
+
 ## How it is built
 
 | Part | What it does |
