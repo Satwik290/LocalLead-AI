@@ -69,6 +69,10 @@ class LeadState(TypedDict, total=False):
     notes: list[str]
 
 
+class Stopped(Exception):
+    """The run was paused or cancelled; the last finished step is already saved."""
+
+
 @dataclass
 class Deps:
     llm: LLM
@@ -76,6 +80,7 @@ class Deps:
     clock: Callable[[], float] = time.time
     sleep: Callable[[float], None] = time.sleep
     after_node: Callable[[str], None] = lambda name: None
+    should_stop: Callable[[], bool] = lambda: False
 
 
 @dataclass
@@ -509,6 +514,8 @@ def score(state: LeadState, deps: Deps) -> LeadState:
 
 def _node(fn):
     def node(state: LeadState, runtime: Runtime[Deps]):
+        if runtime.context.should_stop():
+            raise Stopped()
         began = runtime.context.clock()
         update = fn(state, runtime.context)
         if fn in (start, decide, act):

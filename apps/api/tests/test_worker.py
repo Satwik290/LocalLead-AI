@@ -7,7 +7,8 @@ from sqlalchemy import func, select, text
 
 from app.core.database import worker_engine, workspace_session
 from app.integrations.llm.base import LLMResponse, QuotaExhausted
-from app.models import Execution, Job
+from app.integrations.llm.demo import DemoLLM
+from app.models import Execution, Job, LeadScore
 from app.modules.research.fetcher import FixtureFetcher
 from app.workers import worker
 from app.workers.worker import claim_job, run_once
@@ -197,6 +198,8 @@ def test_events_of_other_workspace_are_not_found(logged_in):
         for path in ("", "/events"):
             url = f"/api/v1/executions/{ids.execution_id}{path}"
             assert other.get(url).status_code == 404
+        for action in ("pause", "cancel"):
+            assert post_run(other, ids, action).status_code == 404
         assert other.get("/api/v1/executions").json() == []
         assert post_run(other, ids).status_code == 404
 
@@ -209,3 +212,93 @@ def test_only_the_worker_may_claim():
         c.execute(text(role_sql))
     with worker_engine().begin() as c:
         assert c.execute(text(role_sql)).all() == []
+
+
+def with_site(ws, leads=1):
+    sites = ["hotel-example.in", "endless-example.in"]
+    return queued(ws, leads=leads, websites=sites[:leads])
+
+
+def during(client, ids, *actions, llm=None, at="decide"):
+    """Press buttons while the first lead is inside a step."""
+    pressed = []
+
+    def press(node):
+        if node == at and not pressed:
+            pressed.extend(post_run(client, ids, a).status_code for a in actions)
+
+    deps = Deps(llm=llm or DemoLLM(), fetcher=FixtureFetcher(SITES), after_node=press)
+    run_once(deps, "w1")
+    assert pressed == [200] * len(actions)
+
+
+def job_states(ids):
+    with workspace_session(ids.workspace_id) as s:
+        return [(j.status, j.attempts) for j in s.scalars(select(Job).order_by(Job.id))]
+
+
+def scores(ids):
+    with workspace_session(ids.workspace_id) as s:
+        return s.scalar(select(func.count()).select_from(LeadScore))
+
+
+def test_pause_stops_between_steps_and_resume_finishes(logged_in):
+    ids = with_site(logged_in.workspace_id)
+    during(logged_in, ids, "pause")
+    r = view(logged_in, ids.execution_id)
+    assert (r["status"], r["pause_reason"]) == ("PAUSED", "Paused by you")
+    assert job_states(ids) == [("QUEUED", 0)] and scores(ids) == 0
+    assert post_run(logged_in, ids, "resume").status_code == 200
+    drain(DemoLLM())
+    assert view(logged_in, ids.execution_id)["status"] == "COMPLETED" and scores(ids) == 1
+
+
+def test_resume_before_the_step_ends_runs_the_lead_once(logged_in):
+    ids = with_site(logged_in.workspace_id)
+    during(logged_in, ids, "pause", "resume")
+    assert view(logged_in, ids.execution_id)["status"] == "COMPLETED" and scores(ids) == 1
+
+
+def test_cancel_stops_the_run(logged_in):
+    ids = with_site(logged_in.workspace_id, leads=2)
+    during(logged_in, ids, "cancel")
+    r = view(logged_in, ids.execution_id)
+    assert (r["status"], r["done"], r["cancelled"]) == ("CANCELLED", 0, 2)
+    assert r["completed_at"] and scores(ids) == 0
+    assert claim_job("w2") is None
+    assert events(logged_in, ids.execution_id)[-2][1] == "run_cancelled"
+
+
+def test_cancel_with_a_dead_worker_leaves_nothing_running(logged_in):
+    ids = with_site(logged_in.workspace_id, leads=2)
+    claim_job("dead")
+    assert post_run(logged_in, ids, "cancel").status_code == 200
+    assert [status for status, _ in job_states(ids)] == ["CANCELLED", "CANCELLED"]
+
+
+def test_a_late_quota_error_does_not_revive_a_cancelled_run(logged_in):
+    ids = with_site(logged_in.workspace_id)
+
+    class QuotaAfterCancel(DemoLLM):
+        def generate(self, **request):
+            assert post_run(logged_in, ids, "cancel").status_code == 200
+            raise QuotaExhausted()
+
+    run_once(Deps(llm=QuotaAfterCancel(), fetcher=FixtureFetcher(SITES)), "w1")
+    assert view(logged_in, ids.execution_id)["status"] == "CANCELLED"
+    assert job_states(ids) == [("CANCELLED", 1)]
+
+
+def test_start_after_cancel_takes_only_unscored_leads(logged_in):
+    ids = with_site(logged_in.workspace_id, leads=2)
+    run_once(Deps(llm=DemoLLM(), fetcher=FixtureFetcher(SITES)), "w1")
+    assert post_run(logged_in, ids, "cancel").status_code == 200
+    r = post_run(logged_in, ids)
+    assert r.status_code == 201 and r.json()["total"] == 1
+
+
+def test_pause_and_cancel_need_a_run(logged_in):
+    ids = with_site(logged_in.workspace_id)
+    assert post_run(logged_in, ids, "cancel").status_code == 200
+    assert post_run(logged_in, ids, "cancel").status_code == 409
+    assert post_run(logged_in, ids, "pause").status_code == 409

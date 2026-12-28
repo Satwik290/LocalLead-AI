@@ -30,6 +30,7 @@ class ExecutionOut(BaseModel):
     total: int
     done: int
     failed: int
+    cancelled: int
     spent_usd: Decimal
     created_at: datetime
     completed_at: datetime | None
@@ -46,6 +47,7 @@ def _out(session, run: Execution) -> ExecutionOut:
         total=run.total,
         done=counts.get("DONE", 0),
         failed=counts.get("FAILED", 0),
+        cancelled=counts.get("CANCELLED", 0),
         spent_usd=run.spent_usd,
         created_at=run.created_at,
         completed_at=run.completed_at,
@@ -74,14 +76,28 @@ def execute(
                 raise
 
 
-@router.post("/campaigns/{campaign_id}/resume")
-def resume(campaign_id: uuid.UUID, context: Context = Depends(current_context)) -> ExecutionOut:
+def _act(action, campaign_id: uuid.UUID, context: Context) -> ExecutionOut:
     with workspace_session(context.workspace_id) as s:
         campaign = get_owned(s, Campaign, campaign_id, context.workspace_id)
         try:
-            return _out(s, runs.resume(s, campaign))
+            return _out(s, action(s, campaign))
         except runs.NothingToDo as e:
             raise HTTPException(409, str(e)) from None
+
+
+@router.post("/campaigns/{campaign_id}/pause")
+def pause(campaign_id: uuid.UUID, context: Context = Depends(current_context)) -> ExecutionOut:
+    return _act(runs.pause_by_user, campaign_id, context)
+
+
+@router.post("/campaigns/{campaign_id}/resume")
+def resume(campaign_id: uuid.UUID, context: Context = Depends(current_context)) -> ExecutionOut:
+    return _act(runs.resume, campaign_id, context)
+
+
+@router.post("/campaigns/{campaign_id}/cancel")
+def cancel(campaign_id: uuid.UUID, context: Context = Depends(current_context)) -> ExecutionOut:
+    return _act(runs.cancel, campaign_id, context)
 
 
 @router.get("/executions")

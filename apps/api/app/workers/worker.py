@@ -6,7 +6,7 @@ import socket
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
@@ -18,7 +18,7 @@ from app.models import Business, Execution, Job, Lead
 from app.modules import runs
 from app.modules.research.fetcher import SafeFetcher
 from app.workers.events import emit
-from app.workflows.lead_workflow import Deps, run_lead
+from app.workflows.lead_workflow import Deps, Stopped, run_lead
 
 log = logging.getLogger("worker")
 
@@ -67,17 +67,22 @@ def _name(session, lead_id: uuid.UUID) -> str:
     return session.get(Business, session.get(Lead, lead_id).business_id).name
 
 
-def _fail(claim: Claim, error: str) -> None:
+def _fail(session, job: Job, error: str) -> None:
+    emit(session, job.workspace_id, job.execution_id, job.lead_id, "lead_failed",
+         key=f"{job.lead_id}:failed", name=_name(session, job.lead_id), error=error)  # fmt: skip
+    runs.close_job(session, job, "FAILED", error)
+
+
+def _not_running(claim: Claim) -> bool:
     with workspace_session(claim.workspace_id) as s:
-        job = s.get(Job, claim.id)
-        emit(s, claim.workspace_id, job.execution_id, job.lead_id, "lead_failed",
-             key=f"{job.lead_id}:failed", name=_name(s, job.lead_id), error=error)  # fmt: skip
-        runs.close_job(s, job, "FAILED", error)
+        run = s.get(Execution, s.get(Job, claim.id).execution_id)
+        return run.status not in ("QUEUED", "RUNNING")
 
 
 def process(claim: Claim, deps: Deps, worker_id: str) -> None:
     if claim.attempts > MAX_ATTEMPTS:
-        _fail(claim, "The worker stopped every time it tried this lead")
+        with workspace_session(claim.workspace_id) as s:
+            _fail(s, s.get(Job, claim.id), "The worker stopped every time it tried this lead")
         return
     with workspace_session(claim.workspace_id) as s:
         run = s.get(Execution, s.get(Job, claim.id).execution_id, with_for_update=True)
@@ -87,18 +92,26 @@ def process(claim: Claim, deps: Deps, worker_id: str) -> None:
     done = threading.Event()
     threading.Thread(target=_keep_lease, args=(claim, worker_id, done), daemon=True).start()
     try:
+        deps = replace(deps, should_stop=lambda: _not_running(claim))
         run_lead(claim.id, claim.workspace_id, deps)
+    except Stopped:
+        with workspace_session(claim.workspace_id) as s:
+            runs.requeue(s, s.get(Job, claim.id))
     except (BudgetReached, QuotaExhausted, RateLimited) as e:
         with workspace_session(claim.workspace_id) as s:
             runs.pause(s, s.get(Job, claim.id), PAUSE_REASONS[type(e)])
     except Exception as e:
         # The type only: provider messages can carry request details.
         log.exception("job %s failed (attempt %s)", claim.id, claim.attempts)
-        if claim.attempts >= MAX_ATTEMPTS:
-            _fail(claim, type(e).__name__)
-        else:
-            with workspace_session(claim.workspace_id) as s:
-                job = s.get(Job, claim.id)
+        with workspace_session(claim.workspace_id) as s:
+            job = s.get(Job, claim.id)
+            s.get(Execution, job.execution_id, with_for_update=True)
+            s.refresh(job)
+            if job.status == "CANCELLED":
+                pass  # the user cancelled: nothing to retry and nothing to report
+            elif claim.attempts >= MAX_ATTEMPTS:
+                _fail(s, job, type(e).__name__)
+            else:
                 job.status, job.lease_owner, job.lease_expires_at = "QUEUED", None, None
                 wait = RETRY_SECONDS[claim.attempts - 1]
                 job.run_after = datetime.now(UTC) + timedelta(seconds=wait)
