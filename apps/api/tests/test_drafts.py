@@ -265,3 +265,20 @@ def test_edits_keep_the_message_limits(logged_in):
     draft = make(logged_in, url, "message").json()
     assert edit(logged_in, draft, body="x" * 501).status_code == 422
     assert edit(logged_in, draft, body="   ").status_code == 422
+
+
+@pytest.mark.parametrize(
+    "junk",
+    [
+        "Best regards\n\nEvidence used: [03c16625-b58a-43e1-90db-2ae28276e225]",
+        'Best regards"}Subject: Simple website',
+        "Best regards {",
+    ],
+)
+def test_an_answer_with_machine_leftovers_is_rejected(junk):
+    with pytest.raises(ValueError):
+        DraftText(body=f"Hi there,\n\n{junk}", evidence_ids=[])
+
+
+def test_ordinary_writing_is_accepted():
+    DraftText(body='Hi,\n\nI saw your "specials" page (nice work).', evidence_ids=[])

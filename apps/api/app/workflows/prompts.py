@@ -101,7 +101,9 @@ for a person to check and edit. {_UNTRUSTED}
 
 Use only what the evidence listed supports, and give the ids of the evidence you used. Say a
 feature was "not seen", never that it does not exist. Invent no names, prices or promises. Put no
-email address, phone number or link in the text. A subject is for email only; a message is at most
+email address, phone number or link in the text.
+The body holds only the words to send: evidence ids go in evidence_ids, never in the
+text. A subject is for email only; a message is at most
 500 characters."""
 
 

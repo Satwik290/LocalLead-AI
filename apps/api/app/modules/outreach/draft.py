@@ -4,7 +4,7 @@ import re
 import time
 import uuid
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
@@ -28,12 +28,22 @@ from app.workflows import prompts
 MESSAGE_CHARS = 500
 EMAIL_CHARS = 3000
 LINK = re.compile(r"https?://|www\.", re.IGNORECASE)
+# Braces and record ids are the answer's own wrapping leaking into the text.
+LEFTOVER = re.compile(r"[{}]|[0-9a-f]{8}-[0-9a-f]{4}-", re.IGNORECASE)
 
 
 class DraftText(BaseModel):
     subject: str | None = None
     body: str
     evidence_ids: list[uuid.UUID]
+
+    @field_validator("subject", "body")
+    @classmethod
+    def plain_text(cls, value: str | None) -> str | None:
+        """A refusal here is sent back to the AI, which answers again."""
+        if value and LEFTOVER.search(value):
+            raise ValueError("write only the words to send: no braces and no evidence ids")
+        return value
 
 
 class NotResearched(Exception):
