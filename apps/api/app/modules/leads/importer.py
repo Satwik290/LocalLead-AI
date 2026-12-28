@@ -10,9 +10,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Activity,
     Business,
     Campaign,
     CampaignLead,
+    Draft,
     DuplicateFlag,
     Evidence,
     Job,
@@ -237,6 +239,22 @@ def _move_research(session: Session, keep: Lead, drop: Lead) -> None:
             event.lead_id = keep.id
 
 
+def _move_outreach(session: Session, keep: Lead, drop: Lead) -> None:
+    """Drafts keep their history; a renumbered version no longer matches its approval."""
+    for row in session.scalars(
+        select(Draft).where(Draft.lead_id == drop.id).order_by(Draft.version)
+    ):
+        newest = session.scalar(
+            select(func.max(Draft.version)).where(
+                Draft.lead_id == keep.id, Draft.channel == row.channel
+            )
+        )
+        row.lead_id, row.version = keep.id, (newest + 1 if newest else row.version)
+        session.flush()
+    for row in session.scalars(select(Activity).where(Activity.lead_id == drop.id)):
+        row.lead_id = keep.id
+
+
 def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:
     """Fold `drop` into `keep`. Every source row is kept."""
     waiting = session.scalar(
@@ -258,6 +276,7 @@ def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:
         keep.no_website_confirmed_at = drop.no_website_confirmed_at
         keep.no_website_confirmed_by = drop.no_website_confirmed_by
     _move_research(session, keep, drop)
+    _move_outreach(session, keep, drop)
     for row in session.scalars(select(LeadSource).where(LeadSource.lead_id == drop.id)):
         row.lead_id = keep.id
     for row in session.scalars(select(CampaignLead).where(CampaignLead.lead_id == drop.id)):

@@ -94,3 +94,23 @@ def research_prompt(header, pages, evidence, notes, steps_left, pages_left) -> s
 
 def qualify_prompt(header, website_status, evidence) -> str:
     return "\n\n".join([header, f"Website: {website_status}", evidence_block(evidence)])
+
+
+DRAFT_SYSTEM = f"""You write a short, polite first message offering a service to one local business,
+for a person to check and edit. {_UNTRUSTED}
+
+Use only what the evidence listed supports, and give the ids of the evidence you used. Say a
+feature was "not seen", never that it does not exist. Invent no names, prices or promises. Put no
+email address, phone number or link in the text. A subject is for email only; a message is at most
+500 characters."""
+
+
+def draft_prompt(header, evidence, channel) -> str:
+    found = evidence_block(evidence).replace("</untrusted_page", "< /untrusted_page")
+    return "\n\n".join(
+        [
+            header,
+            f"Channel: {channel}",
+            f'<untrusted_page url="evidence">\n{found}\n</untrusted_page>',
+        ]
+    )

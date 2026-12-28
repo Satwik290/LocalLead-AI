@@ -59,6 +59,10 @@ if __name__ == "__main__":
     use_test_database()
     reset()
     threading.Thread(target=work, daemon=True).start()
+    from app.api.v1.drafts import get_llm
+    from app.integrations.llm.demo import DemoLLM
     from app.main import create_app
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=PORT, log_level="warning")
+    app = create_app()
+    app.dependency_overrides[get_llm] = DemoLLM
+    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")

@@ -362,3 +362,40 @@ UNPOLICED_TABLES = (*LOGIN_ONLY_TABLES, "workspaces")
 
 def workspace_table_names() -> list[str]:
     return sorted(t for t in Base.metadata.tables if t not in UNPOLICED_TABLES)
+
+
+class Draft(Owned, Created, Base):
+    __tablename__ = "drafts"
+    lead_id: Mapped[uuid.UUID]
+    execution_id: Mapped[uuid.UUID]
+    channel: Mapped[str]  # email | message
+    version: Mapped[int]
+    recipient: Mapped[str | None]
+    subject: Mapped[str | None]
+    body: Mapped[str]
+    evidence_ids: Mapped[list]
+    service_name: Mapped[str]
+    __table_args__ = referable(
+        UniqueConstraint("workspace_id", "lead_id", "channel", "version"),
+        owned_fk("lead_id", "leads"),
+        owned_fk("execution_id", "executions"),
+    )
+
+
+class Approval(Owned, Created, Base):
+    __tablename__ = "approvals"
+    draft_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    content_hash: Mapped[str]
+    approved_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    __table_args__ = referable(owned_fk("draft_id", "drafts"))
+
+
+class Activity(Owned, Created, Base):
+    __tablename__ = "activities"
+    lead_id: Mapped[uuid.UUID]
+    kind: Mapped[str]
+    approval_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    __table_args__ = (
+        owned_fk("lead_id", "leads"),
+        owned_fk("approval_id", "approvals"),
+    )

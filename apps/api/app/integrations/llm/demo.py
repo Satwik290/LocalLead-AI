@@ -6,6 +6,7 @@ It reads the prompt the way the real provider would get it, so the whole pipelin
 import re
 
 from app.integrations.llm.base import LLMResponse
+from app.modules.outreach.draft import DraftText
 from app.modules.qualification.rubric import RubricAnswers
 from app.modules.research.evidence import EvidenceDraft
 from app.workflows.lead_workflow import AgentStep
@@ -20,8 +21,17 @@ _FACTS = [
 
 class DemoLLM:
     def generate(self, *, system, prompt, schema, max_output_tokens) -> LLMResponse:
-        value = self._step(prompt) if schema is AgentStep else self._judge(prompt)
+        answer = {AgentStep: self._step, DraftText: self._draft}.get(schema, self._judge)
+        value = answer(prompt)
         return LLMResponse(value, len(prompt) // 4 + 1, 60, "demo")
+
+    def _draft(self, prompt: str) -> DraftText:
+        cited = [i for i, kind, _ in _EVIDENCE.findall(prompt) if kind != "missing"]
+        return DraftText(
+            subject="Booking online" if "Channel: email" in prompt else None,
+            body="Hello. I did not see online booking on your website. Would it help?",
+            evidence_ids=cited,
+        )
 
     def _step(self, prompt: str) -> AgentStep:
         url = re.search(r'<untrusted_page url="([^"]+)">', prompt).group(1)
