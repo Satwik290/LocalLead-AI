@@ -170,7 +170,7 @@ These rules are the heart of the project. They are enforced in code, and the tes
 
 A read-only copy with 12 **made-up** businesses. No AI key, no worker, nothing to set up inside it.
 The research is the real pipeline reading made-up websites; the AI's answers are scripted.
-See the [walkthrough with screenshots](docs/walkthrough.md). It is not hosted publicly yet.
+See the [walkthrough with screenshots](docs/walkthrough.md). It runs on your own computer.
 
 ![Demo dashboard](docs/assets/demo/2-dashboard.png)
 
@@ -182,9 +182,7 @@ docker compose --env-file .env.demo -f compose.demo.yaml up -d --build
 
 Open <http://localhost:3200> and press **View demo**.
 
-**To host it:** run the same command on a Docker host, set `DEMO_ORIGIN` to the public address, and
-put an HTTPS proxy in front of port 3200. Writes are refused twice: by the API, and by a database
-user that can only read. To rebuild the demo data, add `down -v` first.
+To rebuild the demo data, run `down -v` with the same file options, then `up` again.
 
 ---
 
@@ -332,7 +330,7 @@ Each milestone ends with something you can show. Plans live in
 | 2 | **Proof**: labelled set, quality runner, rubric tuning, Quality screen | 🟡 50 labelled, quality run in progress | One command produces the results table |
 | 3 | **Resilience**: crash recovery, retries, pause, resume, cancel, history | ✅ Built | Killing the worker mid-campaign loses and repeats nothing |
 | 4 | **Full journey**: opportunities, drafts, approval, simulated send, board, notes, OSM discovery, Langfuse | ✅ Built | All ten steps of the success definition work |
-| 5 | **Show it**: fictional demo, hosting, walkthrough | 🟡 Demo and walkthrough built, not hosted | A stranger can use the link without help |
+| 5 | **Show it**: fictional demo and walkthrough, run locally | ✅ Built | Someone can clone the project and try the demo without help |
 
 ---
 
@@ -413,7 +411,7 @@ set Langfuse keys, prompts and answers also go there. Without keys, nothing is s
 
 ## 📌 Status
 
-A **personal project** built to show applied AI engineering. Not yet a hosted product.
+A **personal open-source project** built to show applied AI engineering. It is made to run locally; there is no hosted version.
 
 <div align="center">
 
