@@ -10,11 +10,11 @@ export default function DraftsPage() {
   if (!found.data) return <Problem message={found.error} />;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Drafts and approvals</h1>
+      <h1 className="text-3xl font-extrabold">Drafts and approvals</h1>
       <p className="text-sm">Sending is simulated: nothing is ever delivered.</p>
       {found.data.length === 0 && <p>No drafts yet. Open a researched lead to write one.</p>}
       {found.data.map((d) => (
-        <section key={d.id} className="grid gap-1 rounded-md border p-3 text-sm break-words">
+        <section key={d.id} className="panel grid gap-1 text-sm break-words">
           <h2 className="font-semibold">
             <Link className="underline" href={`/leads/${d.lead_id}`}>
               {d.lead_name}

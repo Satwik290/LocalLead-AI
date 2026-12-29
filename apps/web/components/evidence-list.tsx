@@ -4,17 +4,25 @@ import { day, label } from "@/lib/format";
 type Evidence = Schema<"EvidenceOut">;
 
 /** Everything here may come from a stranger's website, so it is only ever shown as text. */
-export function EvidenceList({ items, numbers }: { items: Evidence[]; numbers: Map<string, number> }) {
+export function EvidenceList({
+  items,
+  numbers,
+  gaps = [],
+}: {
+  items: Evidence[];
+  numbers: Map<string, number>;
+  gaps?: string[];
+}) {
   return (
-    <ul className="grid gap-2 text-sm">
+    <ul className="stops text-sm">
       {items.map((e) => (
-        <li key={e.id} className="rounded-md border p-2 break-words">
-          <p>
+        <li key={e.id} data-kind={e.classification.toLowerCase()} className="break-words">
+          <p className="text-muted-foreground">
             <b>[{numbers.get(e.id)}]</b> {label(e.classification)} · {label(e.topic)} ·{" "}
             {day(e.created_at)}
           </p>
-          <p>{e.claim}</p>
-          {e.excerpt && <blockquote className="border-l-2 pl-2 italic">“{e.excerpt}”</blockquote>}
+          <p className="text-base font-bold">{e.claim}</p>
+          {e.excerpt && <blockquote className="my-1 rounded-md bg-[#fff3c4] px-3 py-1.5 italic">“{e.excerpt}”</blockquote>}
           <p className="text-muted-foreground">
             <Source url={e.source_url} fallback={e.source} />
             {e.pages_read.length > 0 && <> · pages read: {e.pages_read.join(", ")}</>}
@@ -22,6 +30,12 @@ export function EvidenceList({ items, numbers }: { items: Evidence[]; numbers: M
               <> · based on {e.based_on.map((id) => `[${numbers.get(id) ?? "?"}]`).join(" ")}</>
             )}
           </p>
+        </li>
+      ))}
+      {gaps.map((gap) => (
+        <li key={gap} data-kind="missing" className="text-muted-foreground">
+          <p>Not found</p>
+          <p className="text-base font-bold">{gap}</p>
         </li>
       ))}
     </ul>

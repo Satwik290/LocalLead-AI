@@ -48,13 +48,13 @@ export function ImportLeads({ campaignId, onDone }: { campaignId: string; onDone
   }
 
   return (
-    <section className="grid gap-3">
-      <h2 className="text-lg font-semibold">Import from CSV</h2>
+    <section className="panel grid gap-3">
+      <h2 className="text-xl font-extrabold">Import from CSV</h2>
       <Field label="CSV file" type="file" accept=".csv,text/csv" onChange={(e) => choose(e.target.files?.[0])} />
       {preview && (
         <>
           <p className="text-sm">{preview.total} rows found. Match the columns, then import.</p>
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             {FIELDS.map((field) => (
               <Choice
                 key={field}

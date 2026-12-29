@@ -53,31 +53,24 @@ export default function CampaignPage() {
   if (!campaign.data) return <Problem message={campaign.error} />;
   return (
     <>
-      <h1 className="text-2xl font-semibold">{campaign.data.name}</h1>
-      <ImportLeads campaignId={id} onDone={reload} />
-      <Discover campaignId={id} onDone={reload} />
+      <h1 className="text-3xl font-extrabold">{campaign.data.name}</h1>
+      <p className="-mt-4 text-muted-foreground">
+        {campaign.data.city} · {campaign.data.categories.join(", ")}
+      </p>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 gap-6">
+      <RunProgress campaignId={id} budget={campaign.data.budget_usd} onChange={leads.reload} />
 
-      <form onSubmit={add} className="grid gap-3 sm:grid-cols-2">
-        <h2 className="text-lg font-semibold sm:col-span-2">Add one business</h2>
-        <Field label="Business name" name="name" required maxLength={200} />
-        <Field label="Business city" name="city" required maxLength={100} />
-        <Field label="Website" name="website" />
-        <Field label="Phone" name="phone" />
-        <Field label="Business category" name="category" />
-        <Field label="Business size" name="size" />
-        <div className="grid gap-2 sm:col-span-2">
-          <Problem message={problem} />
-          {added && <p role="status" className="text-sm">{added}</p>}
-          <Button type="submit" className="justify-self-start">Add lead</Button>
-        </div>
-      </form>
-
+      <section className="grid gap-2">
+        <h2 className="text-xl font-extrabold">Leads</h2>
+        <LeadTable leads={leads.data} />
+      </section>
       {!!duplicates.data?.length && (
         <section className="grid gap-2">
-          <h2 className="text-lg font-semibold">Possible duplicates</h2>
+          <h2 className="text-xl font-extrabold">Possible duplicates</h2>
           <Problem message={mergeProblem} />
           {duplicates.data.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm">
+            <div key={d.id} className="panel flex flex-wrap items-center gap-2 text-sm">
               <span>
                 Is <b>{d.lead.name}</b> ({d.lead.city}) the same business as <b>{d.other.name}</b> ({d.other.city})?
               </span>
@@ -88,12 +81,28 @@ export default function CampaignPage() {
         </section>
       )}
 
-      <RunProgress campaignId={id} budget={campaign.data.budget_usd} onChange={leads.reload} />
+        </div>
+        <aside aria-label="Add businesses" className="grid gap-6">
+      <ImportLeads campaignId={id} onDone={reload} />
+      <Discover campaignId={id} onDone={reload} />
 
-      <section className="grid gap-2">
-        <h2 className="text-lg font-semibold">Leads</h2>
-        <LeadTable leads={leads.data} />
-      </section>
+      <form onSubmit={add} className="panel grid gap-3">
+        <h2 className="text-xl font-extrabold">Add one business</h2>
+        <Field label="Business name" name="name" required maxLength={200} />
+        <Field label="Business city" name="city" required maxLength={100} />
+        <Field label="Website" name="website" />
+        <Field label="Phone" name="phone" />
+        <Field label="Business category" name="category" />
+        <Field label="Business size" name="size" />
+        <div className="grid gap-2">
+          <Problem message={problem} />
+          {added && <p role="status" className="text-sm">{added}</p>}
+          <Button type="submit" variant="outline" className="justify-self-start">Add lead</Button>
+        </div>
+      </form>
+
+        </aside>
+      </div>
     </>
   );
 }

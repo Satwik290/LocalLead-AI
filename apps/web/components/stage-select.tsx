@@ -49,7 +49,7 @@ export function StageSelect({
       <select
         aria-label={name}
         autoFocus={focus}
-        className="h-9 rounded-md border bg-background px-2 text-sm"
+        className="h-9 rounded-md border bg-card px-2 text-sm"
         value={chosen}
         onChange={(e) => setChosen(e.target.value)}
       >

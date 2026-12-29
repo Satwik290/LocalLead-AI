@@ -14,7 +14,7 @@ export default function RunHistory() {
   if (!run.data || !leads.data) return <Problem message={run.error || leads.error} />;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Run history</h1>
+      <h1 className="text-3xl font-extrabold">Run history</h1>
       <p className="text-sm">
         {label(run.data.status)} · {run.data.done} of {run.data.total} done ·{" "}
         <Link className="underline" href={`/campaigns/${run.data.campaign_id}`}>
@@ -22,8 +22,8 @@ export default function RunHistory() {
         </Link>
       </p>
       {leads.data.map((lead) => (
-        <section key={lead.lead_id} className="grid gap-1 rounded-md border p-3 text-sm break-words">
-          <h2 className="text-lg font-semibold">
+        <section key={lead.lead_id} className="panel grid gap-1 text-sm break-words">
+          <h2 className="text-xl font-extrabold">
             <Link className="underline" href={`/leads/${lead.lead_id}`}>
               {lead.name}
             </Link>

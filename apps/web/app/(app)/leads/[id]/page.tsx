@@ -1,10 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Drafts } from "@/components/drafts";
 import { EvidenceList } from "@/components/evidence-list";
 import { Problem } from "@/components/field";
+import { StageLine } from "@/components/stage-line";
 import { StageSelect } from "@/components/stage-select";
 import { Timeline } from "@/components/timeline";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ export default function LeadPage() {
   const [open, setOpen] = useState("");
   const [problem, setProblem] = useState("");
   const [moveProblem, setMoveProblem] = useState("");
+  // The list keeps this lead marked when the person goes back to it.
+  useEffect(() => sessionStorage.setItem("lead", id), [id]);
 
   if (!lead.data || !research.data) return <Problem message={lead.error || research.error} />;
   const { score, evidence } = research.data;
@@ -48,18 +51,20 @@ export default function LeadPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold">
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <h1 className="text-3xl font-extrabold">
           {lead.data.name} · {lead.data.city}
         </h1>
         {score && (
           <p>
-            Score <b data-testid="score">{score.total.toFixed(2)}</b>{" "}
+            Score <b data-testid="score" className="text-5xl font-black">{score.total.toFixed(2)}</b>{" "}
             <b data-testid="qualification">{label(score.status)}</b>
           </p>
         )}
       </header>
-      <div className="flex items-center gap-2 text-sm">
+      <div className="panel grid gap-3">
+        <StageLine stage={lead.data.status} />
+        <div className="flex items-center gap-2 text-sm">
         <span aria-hidden>Stage</span>
         <StageSelect
           key={lead.data.status}
@@ -68,6 +73,7 @@ export default function LeadPage() {
           value={lead.data.status}
           onMove={move}
         />
+        </div>
       </div>
       <Problem message={moveProblem} />
       {!score && <p>Not researched yet. Start research from its campaign.</p>}
@@ -80,22 +86,22 @@ export default function LeadPage() {
           </p>
           <Drafts key={score.revision} leadId={id} numbers={numbers} />
           {canConfirm && (
-            <div className="grid justify-items-start gap-2 rounded-md border p-3 text-sm">
+            <div className="panel grid justify-items-start gap-2 text-sm">
               <p>No website is listed. If you have checked that there is none, say so.</p>
               <Button onClick={confirm}>Confirm there is no website</Button>
               <Problem message={problem} />
             </div>
           )}
           <div className="grid gap-4 md:grid-cols-2">
-            <section className="grid content-start gap-2">
-              <h2 className="text-lg font-semibold">Why this score</h2>
+            <section className="panel grid content-start gap-3">
+              <h2 className="text-xl font-extrabold">Why this score</h2>
               <ul className="grid gap-1">
                 {score.reasons.map((r) => (
                   <li key={r.question}>
                     <button
                       type="button"
                       aria-expanded={open === r.question}
-                      className="w-full rounded-md border p-2 text-left text-sm"
+                      className="w-full rounded-md border p-3 text-left text-sm hover:bg-accent aria-expanded:border-ring aria-expanded:bg-accent"
                       onClick={() => setOpen(open === r.question ? "" : r.question)}
                     >
                       <b>{label(r.question)}:</b> {r.choice}. {r.reason}{" "}
@@ -117,9 +123,9 @@ export default function LeadPage() {
                 </div>
               )}
             </section>
-            <section className="grid content-start gap-2">
-              <h2 className="text-lg font-semibold">All evidence</h2>
-              <EvidenceList items={evidence} numbers={numbers} />
+            <section className="panel grid content-start gap-3">
+              <h2 className="text-xl font-extrabold">All evidence</h2>
+              <EvidenceList items={evidence} numbers={numbers} gaps={score.missing} />
             </section>
           </div>
         </>

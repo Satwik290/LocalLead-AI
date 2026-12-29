@@ -9,7 +9,7 @@ export default function Leads() {
   const leads = useLoad<Schema<"LeadOut">[]>("/leads");
   return (
     <>
-      <h1 className="text-2xl font-semibold">Leads</h1>
+      <h1 className="text-3xl font-extrabold">Leads</h1>
       <Problem message={leads.error} />
       <LeadTable leads={leads.data} />
     </>

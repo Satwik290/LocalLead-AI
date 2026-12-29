@@ -85,15 +85,15 @@ export default function Quality() {
   const saved = results as Partial<Record<"tune" | "final", Totals>>;
   return (
     <>
-      <h1 className="text-2xl font-semibold">Quality</h1>
+      <h1 className="text-3xl font-extrabold">Quality</h1>
       <p className="text-sm">
         How often the app agrees with one person on real businesses. The sets are small, one person
         labelled them and one AI model is used, so read the figures with care. The app is told that every
         industry and city in the set is a target, so it almost never rates fit as low.
       </p>
       {SPLITS.map(([split, title]) => (
-        <section key={split} className="grid gap-2">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <section key={split} className="panel grid gap-2 overflow-x-auto">
+          <h2 className="text-xl font-extrabold">{title}</h2>
           {saved[split] ? (
             <Split totals={saved[split]} />
           ) : (

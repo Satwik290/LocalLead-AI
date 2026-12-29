@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import SplitText from "@/components/SplitText";
 import { Choice, Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -26,10 +27,17 @@ export function AccountForm({ creating }: { creating: boolean }) {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-sm gap-4 p-6">
-      <h1 className="text-2xl font-semibold">
-        {creating ? "Create your account" : "Log in to LocalLead AI"}
-      </h1>
+    <main className="mx-auto my-auto grid w-full max-w-sm gap-4 rounded-md bg-card p-6">
+      <SplitText
+        tag="h1"
+        text={creating ? "Create your account" : "Log in to LocalLead AI"}
+        className="text-3xl font-extrabold"
+        textAlign="left"
+        trigger="load"
+        splitType="words, chars"
+        delay={20}
+        duration={0.5}
+      />
       <form onSubmit={submit} className="grid gap-3">
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field

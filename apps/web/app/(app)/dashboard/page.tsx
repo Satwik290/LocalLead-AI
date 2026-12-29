@@ -18,17 +18,17 @@ export default function Dashboard() {
   ];
   return (
     <>
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <h1 className="text-3xl font-extrabold">Dashboard</h1>
+      <dl className="panel grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         {stats.map(([name, value]) => (
-          <div key={name} data-testid={`stat-${name}`} className="rounded-md border p-3">
+          <div key={name} data-testid={`stat-${name}`} className="min-w-0">
             <dt className="text-sm text-muted-foreground">{name}</dt>
-            <dd className="text-2xl font-semibold">{value}</dd>
+            <dd className="text-3xl font-black">{value}</dd>
           </div>
         ))}
       </dl>
-      <section className="grid gap-2">
-        <h2 className="text-lg font-semibold">Recent campaigns</h2>
+      <section className="panel grid gap-2">
+        <h2 className="text-xl font-extrabold">Recent campaigns</h2>
         {data.campaigns.length === 0 && (
           <Link className="underline" href="/services">
             Start by describing a service you sell

@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T07:15:11.812Z",
+  "title": "Design System: LocalLead AI",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "secondary",
+        "displayName": "Navy",
+        "canonical": "#10224a",
+        "tonalRamp": [
+          "oklch(0.15 0.039 263.7)",
+          "oklch(0.26 0.059 263.7)",
+          "oklch(0.38 0.074 263.7)",
+          "oklch(0.5 0.078 263.7)",
+          "oklch(0.62 0.078 263.7)",
+          "oklch(0.74 0.066 263.7)",
+          "oklch(0.85 0.047 263.7)",
+          "oklch(0.95 0.023 263.7)"
+        ]
+      },
+      "line-red": {
+        "role": "secondary",
+        "displayName": "Line Red",
+        "canonical": "#d7263d",
+        "tonalRamp": [
+          "oklch(0.15 0.104 21.1)",
+          "oklch(0.26 0.157 21.1)",
+          "oklch(0.38 0.198 21.1)",
+          "oklch(0.5 0.209 21.1)",
+          "oklch(0.62 0.209 21.1)",
+          "oklch(0.74 0.177 21.1)",
+          "oklch(0.85 0.125 21.1)",
+          "oklch(0.95 0.063 21.1)"
+        ]
+      },
+      "signal-yellow": {
+        "role": "primary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffc400",
+        "tonalRamp": [
+          "oklch(0.15 0.087 86.6)",
+          "oklch(0.26 0.130 86.6)",
+          "oklch(0.38 0.165 86.6)",
+          "oklch(0.5 0.174 86.6)",
+          "oklch(0.62 0.174 86.6)",
+          "oklch(0.74 0.148 86.6)",
+          "oklch(0.85 0.104 86.6)",
+          "oklch(0.95 0.052 86.6)"
+        ]
+      },
+      "track-grey": {
+        "role": "neutral",
+        "displayName": "Track Grey",
+        "canonical": "#c5ccd8",
+        "tonalRamp": [
+          "oklch(0.15 0.009 261.3)",
+          "oklch(0.26 0.014 261.3)",
+          "oklch(0.38 0.017 261.3)",
+          "oklch(0.5 0.018 261.3)",
+          "oklch(0.62 0.018 261.3)",
+          "oklch(0.74 0.016 261.3)",
+          "oklch(0.85 0.011 261.3)",
+          "oklch(0.95 0.006 261.3)"
+        ]
+      },
+      "platform-grey": {
+        "role": "neutral",
+        "displayName": "Platform Grey",
+        "canonical": "#eef1f4",
+        "tonalRamp": [
+          "oklch(0.15 0.003 247.9)",
+          "oklch(0.26 0.004 247.9)",
+          "oklch(0.38 0.005 247.9)",
+          "oklch(0.5 0.005 247.9)",
+          "oklch(0.62 0.005 247.9)",
+          "oklch(0.74 0.004 247.9)",
+          "oklch(0.85 0.003 247.9)",
+          "oklch(0.95 0.002 247.9)"
+        ]
+      },
+      "panel-white": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0.000 0.0)",
+          "oklch(0.26 0.000 0.0)",
+          "oklch(0.38 0.000 0.0)",
+          "oklch(0.5 0.000 0.0)",
+          "oklch(0.62 0.000 0.0)",
+          "oklch(0.74 0.000 0.0)",
+          "oklch(0.85 0.000 0.0)",
+          "oklch(0.95 0.000 0.0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111a2b",
+        "tonalRamp": [
+          "oklch(0.15 0.018 262.5)",
+          "oklch(0.26 0.027 262.5)",
+          "oklch(0.38 0.034 262.5)",
+          "oklch(0.5 0.036 262.5)",
+          "oklch(0.62 0.036 262.5)",
+          "oklch(0.74 0.031 262.5)",
+          "oklch(0.85 0.022 262.5)",
+          "oklch(0.95 0.011 262.5)"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#4d586e",
+        "tonalRamp": [
+          "oklch(0.15 0.019 264.1)",
+          "oklch(0.26 0.029 264.1)",
+          "oklch(0.38 0.037 264.1)",
+          "oklch(0.5 0.039 264.1)",
+          "oklch(0.62 0.039 264.1)",
+          "oklch(0.74 0.033 264.1)",
+          "oklch(0.85 0.023 264.1)",
+          "oklch(0.95 0.012 264.1)"
+        ]
+      },
+      "muted-fill": {
+        "role": "neutral",
+        "displayName": "Muted Fill",
+        "canonical": "#e6eaf0",
+        "tonalRamp": [
+          "oklch(0.15 0.005 258.3)",
+          "oklch(0.26 0.007 258.3)",
+          "oklch(0.38 0.009 258.3)",
+          "oklch(0.5 0.009 258.3)",
+          "oklch(0.62 0.009 258.3)",
+          "oklch(0.74 0.008 258.3)",
+          "oklch(0.85 0.006 258.3)",
+          "oklch(0.95 0.003 258.3)"
+        ]
+      },
+      "secondary-fill": {
+        "role": "neutral",
+        "displayName": "Secondary Fill",
+        "canonical": "#e3e9f4",
+        "tonalRamp": [
+          "oklch(0.15 0.008 262.8)",
+          "oklch(0.26 0.012 262.8)",
+          "oklch(0.38 0.015 262.8)",
+          "oklch(0.5 0.016 262.8)",
+          "oklch(0.62 0.016 262.8)",
+          "oklch(0.74 0.014 262.8)",
+          "oklch(0.85 0.010 262.8)",
+          "oklch(0.95 0.005 262.8)"
+        ]
+      },
+      "accent-wash": {
+        "role": "neutral",
+        "displayName": "Accent Wash",
+        "canonical": "#eaf0ff",
+        "tonalRamp": [
+          "oklch(0.15 0.011 268.4)",
+          "oklch(0.26 0.016 268.4)",
+          "oklch(0.38 0.020 268.4)",
+          "oklch(0.5 0.021 268.4)",
+          "oklch(0.62 0.021 268.4)",
+          "oklch(0.74 0.018 268.4)",
+          "oklch(0.85 0.013 268.4)",
+          "oklch(0.95 0.006 268.4)"
+        ]
+      },
+      "excerpt-yellow": {
+        "role": "neutral",
+        "displayName": "Excerpt Yellow",
+        "canonical": "#fff3c4",
+        "tonalRamp": [
+          "oklch(0.15 0.031 95.4)",
+          "oklch(0.26 0.046 95.4)",
+          "oklch(0.38 0.059 95.4)",
+          "oklch(0.5 0.062 95.4)",
+          "oklch(0.62 0.062 95.4)",
+          "oklch(0.74 0.053 95.4)",
+          "oklch(0.85 0.037 95.4)",
+          "oklch(0.95 0.019 95.4)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "#d5dbe4",
+        "tonalRamp": [
+          "oklch(0.15 0.007 258.3)",
+          "oklch(0.26 0.010 258.3)",
+          "oklch(0.38 0.013 258.3)",
+          "oklch(0.5 0.014 258.3)",
+          "oklch(0.62 0.014 258.3)",
+          "oklch(0.74 0.012 258.3)",
+          "oklch(0.85 0.008 258.3)",
+          "oklch(0.95 0.004 258.3)"
+        ]
+      },
+      "field-border": {
+        "role": "neutral",
+        "displayName": "Field Border",
+        "canonical": "#9aa4b8",
+        "tonalRamp": [
+          "oklch(0.15 0.016 264.4)",
+          "oklch(0.26 0.023 264.4)",
+          "oklch(0.38 0.030 264.4)",
+          "oklch(0.5 0.031 264.4)",
+          "oklch(0.62 0.031 264.4)",
+          "oklch(0.74 0.027 264.4)",
+          "oklch(0.85 0.019 264.4)",
+          "oklch(0.95 0.009 264.4)"
+        ]
+      },
+      "focus-blue": {
+        "role": "neutral",
+        "displayName": "Focus Blue",
+        "canonical": "#2f55b5",
+        "tonalRamp": [
+          "oklch(0.15 0.079 264.7)",
+          "oklch(0.26 0.119 264.7)",
+          "oklch(0.38 0.151 264.7)",
+          "oklch(0.5 0.159 264.7)",
+          "oklch(0.62 0.159 264.7)",
+          "oklch(0.74 0.135 264.7)",
+          "oklch(0.85 0.095 264.7)",
+          "oklch(0.95 0.048 264.7)"
+        ]
+      },
+      "destructive": {
+        "role": "neutral",
+        "displayName": "Destructive",
+        "canonical": "#b3142b",
+        "tonalRamp": [
+          "oklch(0.15 0.094 22.0)",
+          "oklch(0.26 0.141 22.0)",
+          "oklch(0.38 0.179 22.0)",
+          "oklch(0.5 0.188 22.0)",
+          "oklch(0.62 0.188 22.0)",
+          "oklch(0.74 0.160 22.0)",
+          "oklch(0.85 0.113 22.0)",
+          "oklch(0.95 0.056 22.0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The lead score."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section and panel headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Panel text, metadata, notes."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels and buttons."
+      },
+      "station": {
+        "displayName": "Station",
+        "purpose": "Station names on the progress line."
+      }
+    },
+    "shadows": [
+      {
+        "name": "current-station",
+        "value": "0 2px 8px rgb(215 38 61 / 0.45)",
+        "purpose": "The station where the lead is now."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The next step.",
+      "html": "<button class=\"ds-btn-primary\">Start research</button>",
+      "css": ".ds-btn-primary{font-family:Overpass,sans-serif;font-size:14px;font-weight:500;height:32px;padding:0 10px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:all .15s}.ds-btn-primary:focus-visible{outline:none;border-color:#2f55b5;box-shadow:0 0 0 3px rgba(47,85,181,.5)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:disabled{opacity:.5}.ds-btn-primary{background:#ffc400;color:#111a2b}.ds-btn-primary:hover{background:rgba(255,196,0,.8)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The second choice.",
+      "html": "<button class=\"ds-btn-outline\">Keep both</button>",
+      "css": ".ds-btn-outline{font-family:Overpass,sans-serif;font-size:14px;font-weight:500;height:32px;padding:0 10px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:all .15s}.ds-btn-outline:focus-visible{outline:none;border-color:#2f55b5;box-shadow:0 0 0 3px rgba(47,85,181,.5)}.ds-btn-outline:active{transform:translateY(1px)}.ds-btn-outline:disabled{opacity:.5}.ds-btn-outline{background:#eef1f4;color:#111a2b;border-color:#d5dbe4}.ds-btn-outline:hover{background:#e6eaf0}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "description": "Cancels a run.",
+      "html": "<button class=\"ds-btn-danger\">Cancel</button>",
+      "css": ".ds-btn-danger{font-family:Overpass,sans-serif;font-size:14px;font-weight:500;height:32px;padding:0 10px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:all .15s}.ds-btn-danger:focus-visible{outline:none;border-color:#2f55b5;box-shadow:0 0 0 3px rgba(47,85,181,.5)}.ds-btn-danger:active{transform:translateY(1px)}.ds-btn-danger:disabled{opacity:.5}.ds-btn-danger{background:rgba(179,20,43,.1);color:#b3142b}.ds-btn-danger:hover{background:rgba(179,20,43,.2)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled text field.",
+      "html": "<label class=\"ds-field\">Business name<input class=\"ds-input\"></label>",
+      "css": ".ds-field{display:grid;gap:6px;font-family:Overpass,sans-serif;font-size:14px;font-weight:500;color:#111a2b}.ds-input{height:32px;border:1px solid #9aa4b8;border-radius:6px;background:#fff;padding:4px 10px;font:400 14px Overpass,sans-serif}.ds-input:focus-visible{outline:none;border-color:#2f55b5;box-shadow:0 0 0 3px rgba(47,85,181,.5)}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Product name and page links.",
+      "html": "<nav class=\"ds-nav\"><b>LocalLead AI</b><a href=\"#\" aria-current=\"page\">Leads</a><a href=\"#\">Board</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:20px;padding:0 16px;background:#10224a;color:#fff;font-family:Overpass,sans-serif;}.ds-nav b{font-size:18px;font-weight:900;padding:12px 0;margin-right:12px}.ds-nav a{color:#fff;text-decoration:none;padding:12px 0;border-bottom:4px solid transparent}.ds-nav a:hover{border-color:rgba(255,255,255,.5)}.ds-nav a[aria-current]{border-color:#ffc400;font-weight:700}.ds-nav a:focus-visible{outline:2px solid #fff}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat white surface.",
+      "html": "<section class=\"ds-panel\"><h2>Research</h2><p>Done 3 of 5</p></section>",
+      "css": ".ds-panel{background:#fff;border-radius:6px;padding:16px 20px;font-family:Overpass,sans-serif;color:#111a2b;font-size:14px}.ds-panel h2{font-size:20px;font-weight:800;margin:0 0 8px}"
+    },
+    {
+      "name": "Progress Line",
+      "kind": "custom",
+      "description": "Where a lead has got to.",
+      "html": "<ol class=\"ds-line\"><li data-state=\"done\">New</li><li aria-current=\"step\">Researched</li><li>Qualified</li></ol>",
+      "css": ".ds-line{display:flex;list-style:none;margin:0;padding:8px 4px 4px;font-family:Overpass,sans-serif;}.ds-line li{position:relative;flex:1 0 5.5rem;padding-top:2rem;font-size:13px;font-weight:600;color:#4d586e}.ds-line li::before{content:\"\";position:absolute;z-index:1;top:0;left:0;width:1.25rem;height:1.25rem;box-sizing:border-box;border:5px solid #c5ccd8;border-radius:50%;background:#fff}.ds-line li:not(:last-child)::after{content:\"\";position:absolute;top:.4rem;left:1.25rem;right:0;height:.45rem;background:#c5ccd8}.ds-line li[data-state=done],.ds-line li[aria-current]{color:#111a2b}.ds-line li[data-state=done]::before,.ds-line li[aria-current]::before{border-color:#d7263d}.ds-line li[data-state=done]::after{background:#d7263d}.ds-line li[aria-current]::before{background:#ffc400;box-shadow:0 2px 8px rgba(215,38,61,.45)}"
+    },
+    {
+      "name": "Evidence Stops",
+      "kind": "custom",
+      "description": "Facts as stops; marker and line show certainty.",
+      "html": "<ul class=\"ds-stops\"><li>Observed</li><li class=\"ds-inf\">Inference</li><li class=\"ds-miss\">Not found</li></ul>",
+      "css": ".ds-stops{list-style:none;margin:0;padding:0;font-family:Overpass,sans-serif;font-size:14px;color:#111a2b}.ds-stops li{position:relative;padding:0 0 20px 36px}.ds-stops li::before{content:\"\";position:absolute;z-index:1;top:2px;left:0;width:18px;height:18px;box-sizing:border-box;border:4px solid #10224a;border-radius:50%;background:#10224a}.ds-stops li:not(:last-child)::after{content:\"\";position:absolute;top:19px;bottom:-3px;left:6px;border-left:5px solid #10224a}.ds-stops .ds-inf::before{background:#fff}.ds-stops li:has(+.ds-inf)::after{border-left-style:dashed}.ds-stops .ds-miss::before{border:3px dashed #4d586e;background:#fff}.ds-stops li:has(+.ds-miss)::after{border-left:5px dotted #c5ccd8}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Metro Map",
+    "overview": "A lead travels a line and each fact about it is a stop. The interface borrows the grammar of a transit map: a navy top bar, a red travelled line, round stations, and line styles that say how sure each thing is. It is not the grey admin template.\n\nThe screens are for working: a freelancer or small agency reads evidence and decides what to do next. White panels sit flat on cool grey, type is one signage-style family with heavy headings, and yellow is kept for the action to take.",
+    "keyCharacteristics": [
+      "One navy bar across the top; everything below is white panels on cool grey.",
+      "Progress and evidence are drawn as stations on a line.",
+      "Certainty is carried by marker fill and line style, with a text label beside it.",
+      "One family (Overpass), tabular figures everywhere.",
+      "Flat surfaces, small corners."
+    ],
+    "rules": [
+      {
+        "name": "The Red Is The Line Rule",
+        "body": "Line Red draws the route and a fact that conflicts with it. It is not a button or a decoration colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Yellow Means Here Or Go Rule",
+        "body": "Signal Yellow marks where the person is or what they can do next.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Raised Stop Rule",
+        "body": "Only the current station casts a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** show sequence and certainty with the station and line vocabulary.",
+      "**Do** keep the text label beside every marker so colour and line style are never the only signal.",
+      "**Do** show a gap as a missing stop, never as if it were proof.",
+      "**Do** keep tabular figures and give scores the heaviest weight."
+    ],
+    "donts": [
+      "**Don't** drift back into the grey admin template.",
+      "**Don't** use Line Red for actions; actions are Signal Yellow.",
+      "**Don't** add shadows to panels.",
+      "**Don't** set Signal Yellow as text on white."
+    ]
+  }
+}

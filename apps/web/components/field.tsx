@@ -28,7 +28,7 @@ export function Choice({
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <select id={id} className="h-9 rounded-md border bg-background px-2 text-sm" {...props}>
+      <select id={id} className="h-9 rounded-md border bg-card px-2 text-sm" {...props}>
         {children}
       </select>
     </div>
