@@ -30,6 +30,8 @@ test("move a lead on the board and keep a note", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const top = async (name: string) => (await page.getByRole("region", { name }).boundingBox())!.y;
   expect(await top("New (0)")).toBe(await top("Qualified (0)"));
+  for (const name of ["New (0)", "Researched (0)", "Meeting (1)", "Lost (0)"])
+    await expect(page.getByRole("region", { name })).toBeInViewport();
   const card = page.getByRole("article").filter({ hasText: "Blue Door Lodge" });
   await card.dragTo(page.getByRole("region", { name: "Replied (0)" }));
   await expect(page.getByRole("region", { name: "Replied (1)" })).toContainText("Blue Door Lodge");
