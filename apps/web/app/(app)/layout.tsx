@@ -21,7 +21,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!me) return <p className="p-6">Loading…</p>;
   return (
     <>
-      <header className="bg-[var(--navy)] text-white">
+      <header className="border-b bg-[var(--deep)] text-white">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 px-4">
           <span className="mr-3 py-3 text-lg font-black">LocalLead AI</span>
           {PAGES.map((page) => {

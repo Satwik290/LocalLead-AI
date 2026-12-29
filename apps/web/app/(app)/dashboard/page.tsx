@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { Problem } from "@/components/field";
+import { Radar } from "@/components/radar";
 import type { Schema } from "@/lib/api";
 import { label } from "@/lib/format";
 import { useLoad } from "@/lib/use-load";
 
 export default function Dashboard() {
   const { data, error } = useLoad<Schema<"DashboardOut">>("/dashboard");
+  const leads = useLoad<Schema<"LeadOut">[]>("/leads");
   if (!data) return <Problem message={error} />;
   const stats: [string, string | number][] = [
     ["Leads", data.leads],
@@ -27,6 +29,7 @@ export default function Dashboard() {
           </div>
         ))}
       </dl>
+      {!!leads.data?.length && <Radar leads={leads.data} />}
       <section className="panel grid gap-2">
         <h2 className="text-xl font-extrabold">Recent campaigns</h2>
         {data.campaigns.length === 0 && (

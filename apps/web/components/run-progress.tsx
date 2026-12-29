@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AgentGraph } from "@/components/agent-graph";
 import { Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { api, type Schema } from "@/lib/api";
@@ -17,7 +18,7 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
   const [raised, setRaised] = useState(String(Number(budget)));
   const runs = useLoad<Schema<"ExecutionOut">[]>(`/executions?campaign_id=${campaignId}`);
   const run = runs.data?.[0];
-  const [now, setNow] = useState("");
+  const [log, setLog] = useState<{ event: string; text: string; at: string }[]>([]);
   const [problem, setProblem] = useState("");
   const { reload } = runs;
   const running = run?.status === "QUEUED" || run?.status === "RUNNING";
@@ -32,7 +33,9 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
     const source = new EventSource(`/api/v1/executions/${runId}/events`);
     const seen = (event: MessageEvent) => {
       const data = JSON.parse(event.data);
-      if (data.name) setNow(`${label(event.type)}: ${data.name}`);
+      const text = data.name ? `${label(event.type)}: ${data.name}` : label(event.type);
+      const entry = { event: event.type, text, at: new Date().toLocaleTimeString() };
+      setLog((lines) => [...lines.slice(-5), entry]);
       refresh();
     };
     for (const name of EVENTS) source.addEventListener(name, seen);
@@ -79,8 +82,17 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
             {Number(run.spent_usd).toFixed(4)}
           </p>
           {run.pause_reason && <p>{run.pause_reason}</p>}
-          {running && now && <p className="text-muted-foreground">{now}</p>}
         </div>
+      )}
+      <AgentGraph event={log.at(-1)?.event ?? (running ? "lead_started" : "")} finished={run?.status === "COMPLETED"} />
+      {log.length > 0 && (
+        <ul aria-label="Agent log" className="grid gap-1 font-mono text-xs text-muted-foreground">
+          {log.map((line, i) => (
+            <li key={i}>
+              {line.at} · {line.text}
+            </li>
+          ))}
+        </ul>
       )}
       <Problem message={problem || runs.error} />
       <div className="flex flex-wrap items-end gap-2">

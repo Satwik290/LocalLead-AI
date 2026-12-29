@@ -51,7 +51,7 @@ function Dot({ score }: { score?: number | null }) {
     <span aria-hidden className="grid w-7 shrink-0 place-items-center">
       <span
         style={{ width: size, height: size }}
-        className={`rounded-full ${score == null ? "border-2 border-dashed border-muted-foreground" : "bg-[var(--navy)]"}`}
+        className={`rounded-full ${score == null ? "border-2 border-dashed border-muted-foreground" : "bg-primary"}`}
       />
     </span>
   );
