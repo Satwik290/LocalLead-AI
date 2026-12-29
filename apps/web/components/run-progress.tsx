@@ -86,7 +86,7 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
       )}
       <AgentGraph event={log.at(-1)?.event ?? (running ? "lead_started" : "")} finished={run?.status === "COMPLETED"} />
       {log.length > 0 && (
-        <ul aria-label="Agent log" className="grid gap-1 font-mono text-xs text-muted-foreground">
+        <ul aria-label="Agent log" className="grid gap-1 text-xs text-muted-foreground">
           {log.map((line, i) => (
             <li key={i}>
               {line.at} · {line.text}

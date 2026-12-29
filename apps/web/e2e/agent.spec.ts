@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addLead, createCampaign, createService, newUser } from "./helpers";
 
-test("the agent's steps and the lead radar reflect real work", async ({ page }) => {
+test("the agent's steps and the pipeline reflect real work", async ({ page }) => {
   await newUser(page);
   await createService(page);
   await createCampaign(page);
@@ -18,7 +18,9 @@ test("the agent's steps and the lead radar reflect real work", async ({ page }) 
   await expect(steps.nth(4)).toContainText("your turn");
 
   await page.goto("/dashboard");
-  const radar = page.getByRole("region", { name: "Lead radar" });
-  await radar.getByRole("link", { name: /Hotel Example, / }).click();
+  const pipeline = page.getByRole("region", { name: "Pipeline" });
+  // The entrance animation once erased the band colour: black text on black.
+  await expect(page.locator(".band").first()).toHaveCSS("background-color", "rgb(255, 246, 220)");
+  await pipeline.getByRole("link", { name: /Hotel Example, / }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hotel Example");
 });

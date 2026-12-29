@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Barlow, IBM_Plex_Mono } from "next/font/google";
+import { Anton, Barlow } from "next/font/google";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -7,7 +7,7 @@ const barlow = Barlow({
   weight: ["400", "500", "600", "700", "800", "900"],
   subsets: ["latin"],
 });
-const plex = IBM_Plex_Mono({ variable: "--font-plex", weight: ["400", "600"], subsets: ["latin"] });
+const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "LocalLead AI",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${barlow.variable} ${plex.variable} h-full antialiased`}>
+    <html lang="en" className={`${barlow.variable} ${anton.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

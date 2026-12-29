@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import { useState } from "react";
 import { Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export default function Services() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Services you sell</h1>
+      <SplitText tag="h1" text="Services you sell" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <Problem message={error} />
       {data?.map((s) => (
         <section key={s.id} className="panel">

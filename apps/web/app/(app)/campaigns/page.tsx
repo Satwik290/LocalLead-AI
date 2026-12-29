@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import Link from "next/link";
 import { useState } from "react";
 import { Choice, Field, Problem } from "@/components/field";
@@ -40,7 +41,7 @@ export default function Campaigns() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Campaigns</h1>
+      <SplitText tag="h1" text="Campaigns" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <Problem message={campaigns.error} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <ul className="grid gap-2">

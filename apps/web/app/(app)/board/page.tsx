@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import Link from "next/link";
 import { useState } from "react";
 import { Problem } from "@/components/field";
@@ -26,7 +27,7 @@ export default function Board() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Board</h1>
+      <SplitText tag="h1" text="Board" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <Problem message={problem || leads.error} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {STAGES.map((stage) => {

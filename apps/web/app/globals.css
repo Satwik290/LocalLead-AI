@@ -8,7 +8,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-barlow), sans-serif;
-  --font-mono: var(--font-plex), monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -50,30 +49,29 @@
 
 :root {
   color-scheme: dark;
-  --deep: #04101a;
-  --line: #8b7bff;
-  --signal: #2ff5c4;
-  --warn: #ffb23e;
-  --track: #2a4256;
-  --background: #06121c;
-  --foreground: #e4f4f4;
-  --card: #0c1e2b;
-  --card-foreground: #e4f4f4;
-  --popover: #0c1e2b;
-  --popover-foreground: #e4f4f4;
+  --signal: #ff6a2b;
+  --lime: #9cf06a;
+  --line: #fff6dc;
+  --track: #3a3933;
+  --background: #10100e;
+  --foreground: #fff6dc;
+  --card: #10100e;
+  --card-foreground: #fff6dc;
+  --popover: #1b1b18;
+  --popover-foreground: #fff6dc;
   --primary: var(--signal);
-  --primary-foreground: #03211a;
-  --secondary: #1d2450;
-  --secondary-foreground: #dcd8ff;
-  --muted: #122736;
-  --muted-foreground: #9bb8c2;
-  --accent: #14313f;
-  --accent-foreground: #e4f4f4;
-  --destructive: #ff7185;
-  --border: #1f3a4c;
-  --input: #3d6276;
-  --ring: #5ef0ff;
-  --radius: 0.625rem;
+  --primary-foreground: #160900;
+  --secondary: #26251f;
+  --secondary-foreground: #fff6dc;
+  --muted: #26251f;
+  --muted-foreground: #b4b09f;
+  --accent: #26251f;
+  --accent-foreground: #fff6dc;
+  --destructive: #ff6b81;
+  --border: #3a3933;
+  --input: #6b685c;
+  --ring: #7fb8ff;
+  --radius: 0.25rem;
 }
 
 @layer base {
@@ -82,8 +80,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: radial-gradient(rgb(139 123 255 / 0.22) 1px, transparent 1px);
-    background-size: 26px 26px;
     font-variant-numeric: tabular-nums;
   }
   html {
@@ -109,70 +105,148 @@
   }
 }
 
+/* Unlayered on purpose: headings are loud everywhere, whatever a screen asks for. */
+h1,
+h2,
+.brand,
+.stat,
+.band strong,
+.agent-graph b {
+  font-family: var(--font-anton), sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+main h1 {
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  line-height: 1;
+}
+main h2 {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.brand {
+  font-size: 1.5rem;
+}
+[data-slot="button"] {
+  border-radius: 999px;
+  padding-inline: 1.1rem;
+  font-weight: 700;
+}
+
 @layer components {
+  /* No boxes: a heavy rule opens each section. */
   .panel {
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    background: var(--card);
-    padding: 1rem 1.25rem;
+    border-top: 3px solid var(--foreground);
+    padding-top: 0.75rem;
   }
   .panel .panel {
-    border: 1px solid var(--border);
-    padding: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .stat {
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    overflow-wrap: normal;
+    line-height: 1.05;
   }
 
-  /* A lead's progress: nodes on a circuit, the travelled part lit violet. */
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    background: var(--band);
+    color: #10100e;
+    padding: 0.5rem 1.25rem;
+  }
+  .band strong {
+    min-width: 2ch;
+    font-size: 4.5rem;
+    line-height: 1.15;
+  }
+  .band h3 {
+    min-width: 8rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .band ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .band a {
+    display: block;
+    border: 2px solid #10100e;
+    border-radius: 999px;
+    padding: 0.125rem 0.75rem;
+    font-weight: 600;
+  }
+  .band a:hover,
+  .band a:focus-visible {
+    background: #10100e;
+    color: var(--band);
+    outline-color: #10100e;
+  }
+
+  /* A lead's progress: solid segments, the current one orange. */
   .stage-line {
     display: flex;
+    gap: 3px;
     overflow-x: auto;
-    padding: 0.5rem 0.25rem 0.25rem;
   }
   .stage-line li {
-    position: relative;
     flex: 1 0 5.5rem;
-    padding-top: 2rem;
+    border-top: 1.5rem solid var(--track);
+    padding-top: 0.25rem;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--muted-foreground);
   }
-  .stage-line li::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    left: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 5px solid var(--track);
-    border-radius: 50%;
-    background: var(--card);
-  }
-  .stage-line li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 0.4rem;
-    left: 1.25rem;
-    right: 0;
-    height: 0.45rem;
-    background: var(--track);
-  }
-  .stage-line li[data-state="done"],
-  .stage-line li[aria-current] {
+  .stage-line li[data-state="done"] {
+    border-color: var(--foreground);
     color: var(--foreground);
   }
-  .stage-line li[data-state="done"]::before,
-  .stage-line li[aria-current]::before {
-    border-color: var(--line);
-  }
-  .stage-line li[data-state="done"]::after {
-    background: var(--line);
-  }
-  .stage-line li[aria-current]::before {
+  .stage-line li[aria-current] {
     border-color: var(--signal);
-    box-shadow: 0 0 18px var(--signal);
-    background: var(--signal);
+    color: var(--signal);
   }
 
+  /* The agent's steps, each with its own colour: solid once it has been there. */
+  .agent-graph {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 3px;
+  }
+  .agent-graph li {
+    display: flex;
+    min-height: 8rem;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 2px solid var(--step);
+    padding: 0.5rem 0.75rem;
+    color: var(--step);
+  }
+  .agent-graph li:nth-child(1) { --step: #7fb8ff; }
+  .agent-graph li:nth-child(2) { --step: #9cf06a; }
+  .agent-graph li:nth-child(3) { --step: #ff8fd0; }
+  .agent-graph li:nth-child(4) { --step: #ffd23f; }
+  .agent-graph li:nth-child(5) { --step: #ff6a2b; }
+  .agent-graph b {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  .agent-graph span {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .agent-graph li[data-state="done"],
+  .agent-graph li[data-state="your turn"] {
+    background: var(--step);
+    color: #10100e;
+  }
+  .agent-graph li[data-state="working"] {
+    background: repeating-linear-gradient(-45deg, var(--step) 0 12px, transparent 12px 24px) 0 100% / 100% 0.75rem no-repeat;
+    animation: march 0.8s linear infinite;
+  }
   /* Each fact is a stop; the marker and the track below say how sure it is. */
   .stops > li {
     position: relative;
@@ -220,114 +294,14 @@
     background: var(--track);
   }
 
-  /* The agent's steps: lit where it has been, pulsing where it is. */
-  .agent-graph {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-    gap: 0.75rem;
-  }
-  .agent-graph li {
-    display: grid;
-    gap: 0.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.625rem 0.75rem;
-    color: var(--muted-foreground);
-  }
-  .agent-graph span {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-  }
-  .agent-graph li[data-state="done"] {
-    border-color: var(--line);
-    color: var(--foreground);
-  }
-  .agent-graph li[data-state="working"] {
-    border-color: var(--ring);
-    color: var(--foreground);
-    box-shadow: 0 0 22px rgb(94 240 255 / 0.4);
-    animation: pulse-node 1.6s ease-in-out infinite;
-  }
-  .agent-graph li[data-state="your turn"] {
-    border-color: var(--warn);
-    color: var(--warn);
-    box-shadow: 0 0 18px rgb(255 178 62 / 0.3);
-  }
-
-  /* Rings and a slow sweep; the targets are real leads. */
-  .radar {
-    position: relative;
-    width: min(100%, 30rem);
-    aspect-ratio: 1;
-    margin-inline: auto;
-    border-radius: 50%;
-    background: repeating-radial-gradient(circle, transparent 0 16.4%, rgb(47 245 196 / 0.22) 16.5% 16.8%);
-  }
-  .radar::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(rgb(47 245 196 / 0.28), transparent 70deg);
-    animation: sweep 9s linear infinite;
-  }
-  .blip {
-    position: absolute;
-    width: 1.5rem;
-    height: 1.5rem;
-    transform: translate(-50%, -50%);
-    color: var(--signal);
-  }
-  .blip::before {
-    content: "";
-    position: absolute;
-    inset: 0.45rem;
-    background: currentColor;
-    box-shadow: 0 0 12px currentColor;
-    rotate: 45deg;
-  }
-  .blip[data-waiting] {
-    color: var(--warn);
-  }
-  .blip span {
-    position: absolute;
-    top: 0.15rem;
-    left: 1.6rem;
-    max-width: 9rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-  }
-  .blip[data-side="left"] span {
-    right: 1.6rem;
-    left: auto;
-  }
-  .blip[data-quiet] span {
-    display: none;
-  }
-  .blip:hover,
-  .blip:focus-visible {
-    z-index: 1;
-  }
-  .blip[data-quiet]:is(:hover, :focus-visible) span {
-    display: block;
-  }
 }
 
-@keyframes pulse-node {
-  50% {
-    box-shadow: 0 0 6px rgb(94 240 255 / 0.2);
-  }
-}
-@keyframes sweep {
+@keyframes march {
   to {
-    rotate: 360deg;
+    background-position: 34px 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .radar::before,
   .agent-graph li {
     animation: none !important;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import Link from "next/link";
 import { Problem } from "@/components/field";
 import type { Schema } from "@/lib/api";
@@ -10,7 +11,7 @@ export default function DraftsPage() {
   if (!found.data) return <Problem message={found.error} />;
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Drafts and approvals</h1>
+      <SplitText tag="h1" text="Drafts and approvals" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <p className="text-sm">Sending is simulated: nothing is ever delivered.</p>
       {found.data.length === 0 && <p>No drafts yet. Open a researched lead to write one.</p>}
       {found.data.map((d) => (
