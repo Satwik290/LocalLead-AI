@@ -42,11 +42,9 @@ def _secret() -> str:
 _FALLBACK_KEY = secrets.token_urlsafe(48)
 
 
-def make_access_token(user_id: uuid.UUID) -> str:
+def make_access_token(user_id: uuid.UUID, lifetime: timedelta = ACCESS_LIFETIME) -> str:
     now = datetime.now(UTC)
-    return jwt.encode(
-        {"sub": str(user_id), "iat": now, "exp": now + ACCESS_LIFETIME}, _secret(), "HS256"
-    )
+    return jwt.encode({"sub": str(user_id), "iat": now, "exp": now + lifetime}, _secret(), "HS256")
 
 
 def new_refresh_token() -> str:

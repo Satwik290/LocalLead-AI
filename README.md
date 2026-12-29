@@ -12,9 +12,9 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Gemini](https://img.shields.io/badge/Gemini-free%20tier-4285F4?logo=googlegemini&logoColor=white)](https://ai.google.dev)
 [![Langfuse](https://img.shields.io/badge/Langfuse-tracing-0b0b0b)](https://langfuse.com)
-[![License: personal](https://img.shields.io/badge/use-personal%20project-22d3ee)](#status)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee)](LICENSE)
 
-**[Quick start](#-quick-start) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
+**[Demo](#-try-the-demo) · [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
 
 </div>
 
@@ -166,6 +166,26 @@ These rules are the heart of the project. They are enforced in code, and the tes
 
 ---
 
+## 🎬 Try the demo
+
+A read-only copy with 12 **made-up** businesses. No AI key, no worker, nothing to set up inside it.
+The research is the real pipeline reading made-up websites; the AI's answers are scripted.
+See the [walkthrough with screenshots](docs/walkthrough.md). It runs on your own computer.
+
+![Demo dashboard](docs/assets/demo/2-dashboard.png)
+
+Copy `.env.demo.example` to `.env.demo`, fill the blanks with long random letters and digits, then:
+
+```powershell
+docker compose --env-file .env.demo -f compose.demo.yaml up -d --build
+```
+
+Open <http://localhost:3200> and press **View demo**.
+
+To rebuild the demo data, run `down -v` with the same file options, then `up` again.
+
+---
+
 ## 🚀 Quick start
 
 **You need:** Docker Desktop, and a free [Google AI Studio](https://aistudio.google.com) key
@@ -276,8 +296,8 @@ calls went to the OpenRouter backup, `nvidia/nemotron-3.5-super-vl:free`.
 | Cost | Nothing charged |
 
 > 🧭 The run mixes two models, so it shows that the **pipeline works end to end**, not how well either
-> model judges. The 50-business set in `evaluation/` is not labelled yet, so judgement quality is
-> **not measured yet**. Automated tests use a scripted stand-in for the AI: they prove the pipeline,
+> model judges. The 50-business set in `evaluation/` is labelled, but its quality run is still in progress on the
+> free daily quota, so judgement quality is **not measured yet**. Automated tests use a scripted stand-in for the AI: they prove the pipeline,
 > not the model.
 
 ---
@@ -307,10 +327,10 @@ Each milestone ends with something you can show. Plans live in
 | # | Milestone | Status | Done when |
 |---|---|---|---|
 | 1 | **Thin path**: login, campaigns, CSV, research, evidence, scoring | ✅ Built | A 10-row CSV becomes scored leads with checkable evidence |
-| 2 | **Proof**: labelled set, quality runner, rubric tuning, Quality screen | 🟡 Tools built, labels pending | One command produces the results table |
+| 2 | **Proof**: labelled set, quality runner, rubric tuning, Quality screen | 🟡 50 labelled, quality run in progress | One command produces the results table |
 | 3 | **Resilience**: crash recovery, retries, pause, resume, cancel, history | ✅ Built | Killing the worker mid-campaign loses and repeats nothing |
 | 4 | **Full journey**: opportunities, drafts, approval, simulated send, board, notes, OSM discovery, Langfuse | ✅ Built | All ten steps of the success definition work |
-| 5 | **Show it**: fictional demo, hosting, walkthrough | ⬜ Not started | A stranger can use the link without help |
+| 5 | **Show it**: fictional demo and walkthrough, run locally | ✅ Built | Someone can clone the project and try the demo without help |
 
 ---
 
@@ -391,7 +411,8 @@ set Langfuse keys, prompts and answers also go there. Without keys, nothing is s
 
 ## 📌 Status
 
-A **personal project** built to show applied AI engineering. Not yet a hosted product.
+A **personal open-source project** built to show applied AI engineering. It is made to run locally; there is no hosted version. The code is
+under the [MIT License](LICENSE). OpenStreetMap data stays under the ODbL.
 
 <div align="center">
 
