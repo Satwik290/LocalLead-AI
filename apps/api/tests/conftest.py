@@ -12,6 +12,8 @@ _base = get_settings()
 for name in ("database_url", "worker_database_url", "migration_database_url"):
     url = getattr(_base, name)
     os.environ[name.upper()] = url if url.endswith("_test") else url + "_test"
+# A developer's own keys in .env must never trace a test.
+os.environ["LANGFUSE_PUBLIC_KEY"] = os.environ["LANGFUSE_SECRET_KEY"] = ""
 get_settings.cache_clear()
 
 ORIGIN = get_settings().web_origin

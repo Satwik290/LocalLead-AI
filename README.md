@@ -23,6 +23,27 @@ sent: public page text with contacts masked, and your service profile.
 
 Without a key everything works except research: the worker logs why and stops.
 
+### Find businesses on OpenStreetMap
+
+Download a regional extract (`.osm.pbf`) from [Geofabrik](https://download.geofabrik.de) in a
+browser; the site does not allow scripts to fetch these files. Then, with the app running and the
+setup under "Work on it" done, from `apps/api`:
+
+```
+.venv\Scripts\python -m app.discovery load path\to\region-latest.osm.pbf --country IN
+```
+
+It prints how many businesses it found per city and category, and replaces what was loaded for
+that country before. The cities it looks in are in `app/modules/discovery/places.json`. Each
+campaign then has a **Find businesses** button. The data is © OpenStreetMap contributors (ODbL);
+check the licence's share-alike terms before publishing any of it.
+
+### See each AI call
+
+Put `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` from a free [Langfuse](https://langfuse.com)
+project in `.env` and restart. Every prompt and answer is then sent there. Without keys, nothing
+is.
+
 ### Work on it
 
 ```
@@ -86,7 +107,7 @@ record evidence, then judge and score. Choices worth explaining:
 ## Known limits
 
 - Pages that need JavaScript are not rendered; they are reported as unreadable.
-- No business discovery yet. Stages are moved by hand; nothing moves a lead on its own.
+- OpenStreetMap lists only some businesses, often without contacts. Stages are moved by hand; nothing moves a lead on its own.
 - Sending is simulated. Recipients are the imported or typed email or phone; contacts on websites
   are not collected.
 - The AI cost shown is an estimate from list prices.
