@@ -36,6 +36,7 @@ from app.modules import runs
 from app.modules.leads.importer import LeadRow, add_lead, check_row, read_csv
 from app.modules.qualification import scoring
 from app.modules.quality.measure import read_labels, totals
+from app.modules.research.evidence import IMPORTED_SOURCES
 from app.workers.worker import run_once
 from app.workflows.lead_workflow import Deps
 
@@ -207,7 +208,7 @@ def _write_claims(session, path: Path, execution_id: uuid.UUID) -> None:
         .join(ResearchReport, ResearchReport.id == Evidence.report_id)
         .where(
             ResearchReport.execution_id == execution_id,
-            Evidence.source != "provided by user",
+            Evidence.source.not_in(IMPORTED_SOURCES),
             Evidence.classification != "missing",
         )
         .order_by(Evidence.lead_id, Evidence.dedupe_key)

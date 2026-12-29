@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from app.modules.research.evidence import IMPORTED_SOURCES
+
 QUESTIONS = ("need_visible", "current_solution", "problem_match")
 
 
@@ -21,7 +23,7 @@ def opportunity(service: str, snapshot: dict, evidence: list) -> Opportunity:
         [
             str(e.id)
             for e in used
-            if e.classification == "confirmed" and e.source != "provided by user"
+            if e.classification == "confirmed" and e.source not in IMPORTED_SOURCES
         ],
         [str(e.id) for e in used if e.classification == "inference"],
     )

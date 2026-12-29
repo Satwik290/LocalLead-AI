@@ -12,6 +12,9 @@ from pydantic import BaseModel
 
 from app.modules.research.page import CUT, Link
 
+# Sources that mean "nobody read this on a page"; the second is for leads only OSM listed.
+IMPORTED_SOURCES = ("provided by user", "from OpenStreetMap")
+
 Topic = Literal[
     "offering",
     "online_booking",

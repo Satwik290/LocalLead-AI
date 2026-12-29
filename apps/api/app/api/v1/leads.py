@@ -21,6 +21,7 @@ from app.models import (
     LeadScore,
     Workspace,
 )
+from app.modules.discovery.add import discover
 from app.modules.leads import importer
 
 router = APIRouter()
@@ -81,6 +82,13 @@ class ManualLead(BaseModel):
 class AddOut(BaseModel):
     lead_id: uuid.UUID
     outcome: str
+
+
+class DiscoverOut(BaseModel):
+    found: int
+    added: int
+    merged: int
+    flagged: int
 
 
 class DuplicateOut(BaseModel):
@@ -201,6 +209,15 @@ def add_one(body: ManualLead, context: Context = Depends(current_context)) -> Ad
         if problem:
             raise HTTPException(422, problem[1])
         return AddOut(**asdict(importer.add_lead(s, body.campaign_id, row, "manual")))
+
+
+@router.post("/campaigns/{campaign_id}/discover")
+def discover_places(
+    campaign_id: uuid.UUID, context: Context = Depends(current_context)
+) -> DiscoverOut:
+    with workspace_session(context.workspace_id) as s:
+        get_owned(s, Campaign, campaign_id, context.workspace_id)
+        return DiscoverOut(**discover(s, campaign_id))
 
 
 @router.get("/leads")

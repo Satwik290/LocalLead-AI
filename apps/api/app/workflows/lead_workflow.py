@@ -33,6 +33,7 @@ from app.models import (
     Job,
     Lead,
     LeadScore,
+    LeadSource,
     Page,
     ResearchReport,
     ServiceProfile,
@@ -91,6 +92,7 @@ class _Case:
     service: ServiceProfile
     lead: Lead
     business: Business
+    imported_from: str
 
 
 def _case(session, job_id: str) -> _Case:
@@ -98,6 +100,8 @@ def _case(session, job_id: str) -> _Case:
     execution = session.get(Execution, job.execution_id)
     campaign = session.get(Campaign, execution.campaign_id)
     lead = session.get(Lead, job.lead_id)
+    sources = session.scalars(select(LeadSource.source).where(LeadSource.lead_id == lead.id)).all()
+    osm_only = bool(sources) and all(s.startswith("openstreetmap:") for s in sources)
     return _Case(
         job,
         execution,
@@ -105,6 +109,7 @@ def _case(session, job_id: str) -> _Case:
         session.get(ServiceProfile, campaign.service_profile_id),
         lead,
         session.get(Business, lead.business_id),
+        rules.IMPORTED_SOURCES[osm_only],
     )
 
 
@@ -176,7 +181,7 @@ def _provided(topic: str, claim: str, excerpt: str | None = None, classification
 
 
 def _imported(case: _Case) -> dict[str, dict]:
-    """The facts the user typed or imported, as evidence."""
+    """The facts the user typed or imported, or OpenStreetMap listed, as evidence."""
     lead, business = case.lead, case.business
     items = {"city": _provided("other", f"Located in {business.city}", business.city)}
     if lead.category:
@@ -198,6 +203,10 @@ def _imported(case: _Case) -> dict[str, dict]:
             else "No website is listed"
         )
         items["website"] = _provided("website_presence", claim, classification="missing")
+    for key, values in items.items():
+        # "No website (confirmed by you)" stays the user's own word.
+        if not (key == "website" and lead.no_website_confirmed_at):
+            values["source"] = case.imported_from
     return items
 
 
