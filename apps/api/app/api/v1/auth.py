@@ -69,6 +69,37 @@ def _set_cookies(response: Response, user_id: uuid.UUID, refresh_token: str) -> 
         )
 
 
+DEMO_EMAIL = "demo@example.com"
+DEMO_LIFETIME = timedelta(hours=2)
+
+
+@router.get("/demo")
+def demo() -> dict[str, bool]:
+    return {"demo": get_settings().demo_mode}
+
+
+@router.post("/auth/demo")
+def guest_login(response: Response) -> Session_:
+    """A guest session with nothing stored: no refresh token, so the database is only read."""
+    if not get_settings().demo_mode:
+        raise HTTPException(404, "Not found")
+    with system_session() as s:
+        user = s.scalars(select(User).where(User.email == DEMO_EMAIL)).first()
+        if user is None:
+            raise HTTPException(503, "The demo has not been set up yet")
+        result = _describe(s, user.id)
+    response.set_cookie(
+        "access",
+        security.make_access_token(result.user.id, DEMO_LIFETIME),
+        max_age=int(DEMO_LIFETIME.total_seconds()),
+        path="/api",
+        httponly=True,
+        samesite="lax",
+        secure=get_settings().app_env != "development",
+    )
+    return result
+
+
 def _issue_refresh(session, user_id: uuid.UUID, family_id: uuid.UUID) -> str:
     token = security.new_refresh_token()
     session.add(

@@ -1,0 +1,61 @@
+# The public, read-only demo: no worker, no AI key, fictional businesses only.
+#   docker compose --env-file .env.demo -f compose.demo.yaml up -d --build
+name: locallead-demo
+
+x-api: &api
+  build: ./apps/api
+  image: locallead-demo-api
+
+x-env: &env
+  APP_ENV: production
+  SECRET_KEY: ${SECRET_KEY:?set in .env.demo}
+  WEB_ORIGIN: ${DEMO_ORIGIN:-http://localhost:3200}
+  DATABASE_URL: postgresql+psycopg://ll_app:${DB_APP_PASSWORD}@postgres:5432/locallead
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env.demo}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set in .env.demo}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set in .env.demo}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?set in .env.demo}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/docker/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "locallead", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 30
+
+  # Runs once: builds the tables, fills the demo, then takes away the API's write rights.
+  seed:
+    <<: *api
+    command: ["sh", "-c", "alembic upgrade head && python -m app.demo"]
+    environment:
+      <<: *env
+      WORKER_DATABASE_URL: postgresql+psycopg://ll_worker:${DB_WORKER_PASSWORD}@postgres:5432/locallead
+      MIGRATION_DATABASE_URL: postgresql+psycopg://ll_owner:${DB_OWNER_PASSWORD}@postgres:5432/locallead
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *api
+    command: ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *env
+      DEMO_MODE: "true"
+    restart: unless-stopped
+    depends_on:
+      seed: {condition: service_completed_successfully}
+
+  web:
+    build: ./apps/web
+    ports: ["127.0.0.1:${DEMO_PORT:-3200}:3000"]
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_started}
+
+volumes:
+  pgdata:

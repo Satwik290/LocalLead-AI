@@ -40,6 +40,7 @@ include = ["app*"]
 
 [tool.setuptools.package-data]
 "app.modules.discovery" = ["places.json"]
+"app.demo" = ["sites/*/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

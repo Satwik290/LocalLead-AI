@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     secret_key: str = ""
     web_origin: str = "http://localhost:3000"
+    # The public demo: guest sign-in only, and every change is refused.
+    demo_mode: bool = False
     database_url: str = "postgresql+psycopg://ll_app@127.0.0.1:5433/locallead"
     worker_database_url: str = "postgresql+psycopg://ll_worker@127.0.0.1:5433/locallead"
     migration_database_url: str = "postgresql+psycopg://ll_owner@127.0.0.1:5433/locallead"
