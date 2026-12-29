@@ -33,7 +33,9 @@ export function Discover({ campaignId, onDone }: { campaignId: string; onDone: (
       {result && (
         <p role="status" className="text-sm">
           {result.found === 0 ? (
-            "No OpenStreetMap data for this campaign's city and categories. Use CSV import instead."
+            "No OpenStreetMap data for this campaign's city and categories. It searches for: hotel, restaurant, clinic, education, salon, retail, professional services. Or use CSV import."
+          ) : result.full ? (
+            "Enough leads are already waiting for research. Press Start research, then find more."
           ) : (
             <>
               {result.added} leads added

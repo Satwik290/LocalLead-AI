@@ -24,8 +24,6 @@ def main() -> None:
             counts = load(session, args.file, args.country.upper())
     except ValueError as e:
         raise SystemExit(str(e)) from None
-    if not counts:
-        print("Nothing found: is this the right region's file?")
     for (city, category), n in sorted(counts.items()):
         print(f"{city:15} {category:22} {n}")
 

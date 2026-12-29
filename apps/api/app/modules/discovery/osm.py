@@ -1,6 +1,7 @@
 """Read a downloaded OpenStreetMap extract into the places table."""
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Place
 from app.modules.leads.importer import MAX_LENGTH, LeadRow, check_row
+from app.modules.leads.normalise import normalise_phone
 
 CITIES = Path(__file__).with_name("places.json")
 # First match wins, so named shop kinds come before "any shop".
@@ -31,7 +33,9 @@ CATEGORIES = (
 
 def category_of(tags: dict[str, str]) -> str | None:
     for category, key, values in CATEGORIES:
-        if key in tags and (values is None or tags[key] in values):
+        if key not in tags or tags[key] in {"no", "vacant"}:
+            continue
+        if values is None or tags[key] in values:
             return category
     return None
 
@@ -40,14 +44,24 @@ def _first(tags: dict[str, str], *keys: str) -> str:
     return next((tags[k].strip() for k in keys if tags.get(k, "").strip()), "")
 
 
+def _phone(tags: dict[str, str], country: str) -> str:
+    """The first number that reads as one, from tags that may hold several."""
+    for key in ("phone", "contact:phone", "contact:mobile"):
+        for part in re.split(r"[;,/]", tags.get(key, "")):
+            part = part.strip()
+            if len(part) <= MAX_LENGTH["phone"] and normalise_phone(part, country):
+                return part
+    return ""
+
+
 def _row(tags: dict[str, str], city: str, category: str, country: str) -> LeadRow:
     street = (tags.get(f"addr:{k}") for k in ("housenumber", "street", "suburb", "postcode"))
     row = LeadRow(
         name=_first(tags, "name:en", "name"),
         city=city,
         category=category,
-        website=_first(tags, "website", "contact:website", "url"),
-        phone=_first(tags, "phone", "contact:phone", "contact:mobile").split(";")[0].strip(),
+        website=_first(tags, "website", "contact:website", "url").split(";")[0].strip(),
+        phone=_phone(tags, country),
         email=_first(tags, "email", "contact:email").split(";")[0].strip(),
         address=_first(tags, "addr:full") or ", ".join(filter(None, street)),
     )
@@ -108,5 +122,8 @@ def load(session: Session, path: Path, country: str) -> Counter[tuple[str, str]]
             )
         )
         counts[city, category] += 1
+    if not counts:
+        # Raising undoes the delete: a wrong file must not empty what was loaded.
+        raise ValueError("Nothing found: is this the right region's file? Kept what was loaded")
     session.flush()
     return counts

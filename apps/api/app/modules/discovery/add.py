@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.models import Campaign, CampaignLead, LeadSource, Place, Workspace
+from app.models import Campaign, CampaignLead, LeadScore, LeadSource, Place, Workspace
 from app.modules.leads import importer
 
 SOURCE = "openstreetmap:"
@@ -15,8 +15,8 @@ def _category(name: str) -> str:
     return name.strip().casefold().rstrip("s")  # "Hotels" means "hotel"
 
 
-def discover(session: Session, campaign_id: uuid.UUID) -> dict[str, int]:
-    """Add matching places up to the campaign's target. Safe to run again."""
+def discover(session: Session, campaign_id: uuid.UUID) -> dict:
+    """Add matching places until the campaign's target are waiting. Safe to run again."""
     campaign = session.get(Campaign, campaign_id)
     ws = campaign.workspace_id
     # The same lock add_lead takes, so two clicks cannot both add a place.
@@ -42,9 +42,15 @@ def discover(session: Session, campaign_id: uuid.UUID) -> dict[str, int]:
             )
         ).all()
     )
+    # "Leads per run": the ones already researched do not take up room.
+    scored = set(
+        session.scalars(select(LeadScore.lead_id).where(LeadScore.campaign_id == campaign_id))
+    )
+    waiting = len(members - scored)
     counts = {"found": len(places), "added": 0, "merged": 0, "flagged": 0}
+    counts["full"] = bool(places) and waiting >= campaign.target_count
     for place in places:
-        if len(members) >= campaign.target_count:
+        if waiting >= campaign.target_count:
             break
         lead_id = known.get(SOURCE + place.osm_id)
         if lead_id is not None:
@@ -60,5 +66,6 @@ def discover(session: Session, campaign_id: uuid.UUID) -> dict[str, int]:
             lead_id = result.lead_id
             outcome = "added" if result.outcome == "created" else result.outcome
         counts[outcome] += 1
+        waiting += lead_id not in members
         members.add(lead_id)
     return counts

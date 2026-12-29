@@ -848,6 +848,8 @@ export interface components {
             merged: number;
             /** Flagged */
             flagged: number;
+            /** Full */
+            full: boolean;
         };
         /** DraftEdit */
         DraftEdit: {

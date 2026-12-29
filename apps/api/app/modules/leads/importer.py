@@ -136,6 +136,20 @@ def add_to_campaign(session: Session, workspace_id, campaign_id, lead_id) -> Non
     )
 
 
+def _not_the_same_place(session: Session, incoming: Identity, other: Business, verdict: str) -> str:
+    """Two map entries with only a name in common may be two businesses: ask, do not merge."""
+    if verdict != "merge" or incoming.phone or incoming.domain or other.phone:
+        return verdict
+    if other.normalized_domain:
+        return verdict
+    mapped = session.scalars(
+        select(LeadSource.id)
+        .join(Lead, Lead.id == LeadSource.lead_id)
+        .where(Lead.business_id == other.id, LeadSource.source.startswith("openstreetmap:"))
+    ).first()
+    return "flag" if mapped else verdict
+
+
 def add_lead(session: Session, campaign_id: uuid.UUID, row: LeadRow, source: str) -> AddResult:
     """Create the lead, or merge it into one that is clearly the same business.
 
@@ -165,6 +179,8 @@ def add_lead(session: Session, campaign_id: uuid.UUID, row: LeadRow, source: str
         (b, match(incoming, Identity(b.name, b.city, b.phone, b.normalized_domain)))
         for b in candidates
     ]
+    if source.startswith("openstreetmap:"):
+        verdicts = [(b, _not_the_same_place(session, incoming, b, v)) for b, v in verdicts]
     same = next((b for b, verdict in verdicts if verdict == "merge"), None)
 
     extra = dict(email=row.email, category=row.category, address=row.address, size=row.size)

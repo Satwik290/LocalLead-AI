@@ -89,6 +89,7 @@ class DiscoverOut(BaseModel):
     added: int
     merged: int
     flagged: int
+    full: bool
 
 
 class DuplicateOut(BaseModel):

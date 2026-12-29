@@ -30,7 +30,8 @@ def names(client, campaign_id):
 
 
 def counts(found=0, added=0, merged=0, flagged=0):
-    return {"found": found, "added": added, "merged": merged, "flagged": flagged}
+    totals = {"found": found, "added": added, "merged": merged, "flagged": flagged}
+    return totals | {"full": False}
 
 
 def test_discover_adds_matching_places_only(logged_in, service, owner_engine):
@@ -81,15 +82,13 @@ def test_other_workspaces_campaign_is_404(logged_in, ws_b):
     find(logged_in, make_run(ws_b).campaign_id, status=404)
 
 
-def test_evidence_says_openstreetmap(logged_in, campaign, owner_engine):
-    seed(owner_engine, {"name": "Hotel Sagar"})
-    find(logged_in, campaign["id"])
-    ws = logged_in.workspace_id
+def research(client, campaign_id):
+    ws = client.workspace_id
     with workspace_session(ws) as s:
         lead_id = s.scalars(select(Lead.id)).one()
         execution = Execution(
             workspace_id=ws,
-            campaign_id=uuid.UUID(campaign["id"]),
+            campaign_id=uuid.UUID(campaign_id),
             status="RUNNING",
             budget_usd=2,
             total=1,
@@ -102,6 +101,34 @@ def test_evidence_says_openstreetmap(logged_in, campaign, owner_engine):
         job_id = job.id
     llm = FakeLLM({"RubricAnswers": [rubric]})
     run_lead(job_id, ws, Deps(llm=llm, fetcher=FixtureFetcher(SITES)))
-    with workspace_session(ws) as s:
+
+
+def test_evidence_says_openstreetmap(logged_in, campaign, owner_engine):
+    seed(owner_engine, {"name": "Hotel Sagar"})
+    find(logged_in, campaign["id"])
+    research(logged_in, campaign["id"])
+    with workspace_session(logged_in.workspace_id) as s:
         assert set(s.scalars(select(Evidence.source))) == {"from OpenStreetMap"}
         assert s.scalar(select(func.count()).select_from(Evidence)) > 0
+
+
+def test_two_places_with_one_name_and_no_contacts_are_flagged(logged_in, campaign, owner_engine):
+    seed(owner_engine, {"name": "Sea View"}, {"name": "Sea View"})
+    assert find(logged_in, campaign["id"]) == counts(found=2, added=1, flagged=1)
+    assert len(logged_in.get(f"/api/v1/leads?campaign_id={campaign['id']}").json()) == 2
+
+
+def test_a_campaign_with_enough_leads_waiting_says_so(logged_in, service, owner_engine):
+    campaign = post_campaign(logged_in, service["id"], target_count=1).json()
+    seed(owner_engine, {"name": "Alpha"}, {"name": "Beta"})
+    assert find(logged_in, campaign["id"]) == counts(found=2, added=1)
+    assert find(logged_in, campaign["id"]) == counts(found=2) | {"full": True}
+
+
+def test_researched_leads_leave_room_for_more(logged_in, service, owner_engine):
+    campaign = post_campaign(logged_in, service["id"], target_count=1).json()
+    seed(owner_engine, {"name": "Alpha"}, {"name": "Beta"})
+    find(logged_in, campaign["id"])
+    research(logged_in, campaign["id"])
+    assert find(logged_in, campaign["id"]) == counts(found=2, added=1)
+    assert names(logged_in, campaign["id"]) == {"Alpha", "Beta"}
