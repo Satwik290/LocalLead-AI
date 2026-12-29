@@ -27,13 +27,17 @@ test("move a lead on the board and keep a note", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await page.getByRole("button", { name: "Won 0" }).click();
-  await expect(page.getByRole("region", { name: "Won (0)" })).toBeInViewport();
-  await page.getByRole("button", { name: "Meeting 1" }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const card = page.getByRole("article").filter({ hasText: "Blue Door Lodge" });
+  await card.dragTo(page.getByRole("region", { name: "Qualified (0)" }));
+  await expect(page.getByRole("region", { name: "Qualified (1)" })).toContainText("Blue Door Lodge");
+  await card.dragTo(page.getByRole("region", { name: "Meeting (0)" }));
+  await expect(page.getByRole("region", { name: "Meeting (1)" })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 800 });
 
   await page.getByRole("link", { name: "Blue Door Lodge" }).click();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("MEETING");
-  await expect(page.getByText("New → Meeting")).toBeVisible();
+  await expect(page.getByText("Qualified → Meeting")).toBeVisible();
   await page.getByLabel("Note").fill("Call <b>Friday</b>");
   await page.getByRole("button", { name: "Add note" }).click();
   await expect(page.getByText("Call <b>Friday</b>")).toBeVisible();

@@ -399,34 +399,49 @@ select,
 textarea {
   font-size: 1rem;
 }
-.topnav {
+/* Menu: a bottom bar on a phone, a rail down the side from tablets up. */
+.rail .brand {
+  display: block;
+  padding: 0.75rem 1rem 0;
+}
+.tabs {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  padding: 0 1rem;
+  grid-template-columns: repeat(6, auto);
+  border-top: 3px solid var(--foreground);
+  background: var(--background);
 }
-.menu {
-  position: relative;
-  display: flex;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+.tabs > a,
+.more-button {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
-.menu a {
-  flex: none;
-  border-radius: 999px;
-  padding: 0.6rem 0.9rem;
-  font-weight: 600;
+.tabs a[aria-current] {
+  background: var(--signal);
+  color: var(--primary-foreground);
 }
-.menu a:hover {
-  background: var(--muted);
+.more:popover-open {
+  inset: auto 0.5rem 4rem auto;
+  display: grid;
+  min-width: 11rem;
+  border: 3px solid var(--foreground);
+  background: var(--popover);
+  color: var(--foreground);
 }
-.menu a[aria-current] {
-  background: var(--foreground);
-  color: var(--background);
+.more a,
+.more .out {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 700;
+}
+.shell {
+  padding-bottom: 4.5rem;
 }
 
 .split {
@@ -442,56 +457,58 @@ textarea {
   color: var(--signal);
 }
 
-/* The board: a strip to jump by, then one column per stage, swiped sideways. */
-.strip {
-  display: flex;
-  gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.strip button {
-  flex: none;
-  min-height: 2.75rem;
-  border-bottom: 0.3rem solid var(--band);
-  padding: 0 0.75rem;
-  font-weight: 700;
-}
+/* The board: one lane per stage; empty lanes fold to a thin line that still takes a drop. */
 .board {
   display: grid;
-  min-width: 0;
-  grid-auto-columns: 85%;
-  grid-auto-flow: column;
-  gap: 0.75rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 0.75rem;
+  gap: 3px;
 }
 .board section {
   display: grid;
-  align-content: start;
-  gap: 0.5rem;
-  scroll-snap-align: start;
+  gap: 0.75rem;
+  border-left: 0.75rem solid var(--band);
+  background: #191915;
+  padding: 0.75rem;
 }
-.board h2 {
-  background: var(--band);
-  color: #10100e;
-  padding: 0.5rem 0.75rem;
+.board section[data-over] {
+  outline: 3px dashed var(--band);
+  outline-offset: -3px;
 }
 main .board h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--band);
   font-size: 1.5rem;
 }
-.board section[data-empty] h2 {
-  border-bottom: 0.3rem solid var(--band);
-  background: var(--muted);
+.board h2 b {
+  font-size: 3.5rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.board section[data-empty] {
+  padding-block: 0.25rem;
+}
+main .board section[data-empty] h2 {
   color: var(--muted-foreground);
+  font-size: 1.125rem;
+}
+.board section[data-empty] h2 b {
+  font-size: 1.125rem;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.5rem;
 }
 .board article {
   display: grid;
+  align-content: start;
   gap: 0.5rem;
-  border: 2px solid var(--border);
-  border-left: 0.5rem solid var(--band);
+  background: var(--band);
+  color: #10100e;
   padding: 0.75rem;
   overflow-wrap: anywhere;
+  cursor: grab;
 }
 .board article > a {
   font-size: 1.5rem;
@@ -499,25 +516,69 @@ main .board h2 {
 }
 .board article p {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  color: var(--muted-foreground);
 }
 .board article p b {
-  color: var(--foreground);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
+}
+.board article select,
+.board article [data-slot="button"] {
+  border-color: #10100e;
+  background: #10100e;
+  color: #fff6dc;
 }
 
 @media (min-width: 48rem) {
-  .topnav {
+  .shell {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .rail {
+    position: sticky;
+    top: 0;
     display: flex;
-    max-width: 72rem;
-    margin-inline: auto;
+    height: 100dvh;
+    flex-direction: column;
+    gap: 1.5rem;
+    border-right: 3px solid var(--foreground);
+    overflow-y: auto;
   }
-  .topnav .brand {
-    margin-right: 0.75rem;
+  .rail .brand {
+    padding-top: 1.25rem;
   }
-  .topnav .out {
-    margin-left: auto;
+  .tabs {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    border: 0;
+  }
+  .tabs > a,
+  .more a {
+    display: block;
+    min-height: 0;
+    padding: 0.35rem 1rem;
+    font-family: var(--font-anton), sans-serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .tabs a:hover:not([aria-current]) {
+    color: var(--signal);
+  }
+  .more-button {
+    display: none;
+  }
+  /* The same links as the phone's More panel, laid straight into the rail. */
+  .more {
+    display: contents;
+  }
+  .more .out {
+    margin-top: auto;
+    padding-block: 1rem;
   }
   input:not([type="file"]),
   select,
@@ -527,8 +588,17 @@ main .board h2 {
   .split {
     grid-template-columns: minmax(0, 1fr) 26rem;
   }
-  .board {
-    grid-auto-columns: 17rem;
+  .board section {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    align-items: start;
+  }
+  main .board h2 {
+    flex-direction: column;
+    gap: 0;
+  }
+  main .board section[data-empty] h2 {
+    flex-direction: row;
+    gap: 0.5rem;
   }
 }
 
