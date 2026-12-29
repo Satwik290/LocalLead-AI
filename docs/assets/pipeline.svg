@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" role="img" aria-labelledby="t d">
+  <title id="t">Research pipeline for one lead</title>
+  <desc id="d">Seven steps from import to a human decision. A signal dot travels along the path; the AI only chooses pages and records quotes.</desc>
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111c31"/>
+      <stop offset="1" stop-color="#0a1222"/>
+    </linearGradient>
+    <filter id="g2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="240" fill="#070b14"/>
+
+  <path id="track" d="M90 120 H1110" stroke="#1e3a5f" stroke-width="3" fill="none" stroke-dasharray="6 8"/>
+
+  <!-- steps: x centres 90,265,440,615,790,965,1110 -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif" text-anchor="middle">
+    <rect x="20" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#334155"/>
+    <text x="90" y="112" fill="#e2e8f0" font-size="16" font-weight="700">Import</text>
+    <text x="90" y="136" fill="#94a3b8" font-size="13">CSV or OSM</text>
+
+    <rect x="195" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#334155"/>
+    <text x="265" y="112" fill="#e2e8f0" font-size="16" font-weight="700">Read</text>
+    <text x="265" y="136" fill="#94a3b8" font-size="13">home page</text>
+
+    <rect x="370" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#a78bfa"/>
+    <text x="440" y="112" fill="#c4b5fd" font-size="16" font-weight="700">AI picks</text>
+    <text x="440" y="136" fill="#94a3b8" font-size="13">next page</text>
+
+    <rect x="545" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#a78bfa"/>
+    <text x="615" y="112" fill="#c4b5fd" font-size="16" font-weight="700">AI cites</text>
+    <text x="615" y="136" fill="#94a3b8" font-size="13">evidence</text>
+
+    <rect x="720" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#22d3ee"/>
+    <text x="790" y="112" fill="#67e8f9" font-size="16" font-weight="700">Quote check</text>
+    <text x="790" y="136" fill="#94a3b8" font-size="13">in code</text>
+
+    <rect x="895" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#34d399"/>
+    <text x="965" y="112" fill="#6ee7b7" font-size="16" font-weight="700">Score</text>
+    <text x="965" y="136" fill="#94a3b8" font-size="13">in code</text>
+
+    <rect x="1040" y="80" width="140" height="80" rx="14" fill="url(#card)" stroke="#fbbf24"/>
+    <text x="1110" y="112" fill="#fde68a" font-size="16" font-weight="700">Person</text>
+    <text x="1110" y="136" fill="#94a3b8" font-size="13">decides</text>
+  </g>
+
+  <!-- travelling signal -->
+  <circle r="7" fill="#22d3ee" filter="url(#g2)">
+    <animateMotion dur="6s" repeatCount="indefinite" path="M90 120 H1110"/>
+  </circle>
+  <circle r="7" fill="#a78bfa" filter="url(#g2)">
+    <animateMotion dur="6s" begin="3s" repeatCount="indefinite" path="M90 120 H1110"/>
+  </circle>
+
+  <text x="600" y="210" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-size="14" fill="#64748b">the AI never sets the score · every quote is checked against the page · nothing is sent</text>
+</svg>

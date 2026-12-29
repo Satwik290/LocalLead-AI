@@ -1,52 +1,228 @@
+<div align="center">
+
+<img src="docs/assets/hero.svg" alt="LocalLead AI banner: an animated scanner sweeps business nodes and lights up the matches" width="100%"/>
+
 # LocalLead AI
 
-Finds local businesses worth pitching, researches their websites, shows the evidence for every
-claim and scores the fit, so a person can decide whom to contact.
+### Find the local businesses worth pitching. Check every claim. Decide with evidence.
 
-A personal project built to show applied AI engineering. Nothing is sent to any business.
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1.3-7c3aed)](https://langchain-ai.github.io/langgraph/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Gemini](https://img.shields.io/badge/Gemini-free%20tier-4285F4?logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![Langfuse](https://img.shields.io/badge/Langfuse-tracing-0b0b0b)](https://langfuse.com)
+[![License: personal](https://img.shields.io/badge/use-personal%20project-22d3ee)](#status)
 
-## Run it on Windows
+**[Quick start](#-quick-start) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
 
-You need Docker Desktop.
+</div>
 
-1. Copy `.env.example` to `.env` and fill in the database passwords and `SECRET_KEY` with long
-   random text.
-2. Create a free API key in Google AI Studio (do not enable billing) and put it in `.env` as
-   `LLM_API_KEY`. Never commit `.env`.
-3. `docker compose up -d --build`
-4. Open <http://localhost:3000>, create an account, describe a service, create a campaign,
-   import a CSV (name and city are required) and press **Start research**.
+---
 
-Optional: put a free [OpenRouter](https://openrouter.ai) key in `.env` as `OPENROUTER_API_KEY`.
-Its model is then used only when Gemini refuses. Free providers may keep or train on what is
-sent: public page text with contacts masked, and your service profile.
+> **LocalLead AI** is an applied-AI prospecting tool. It reads a business's public website, asks an
+> LLM a fixed set of questions, and keeps only the answers it can prove with a quote from the page.
+> Code, not the model, turns those answers into a fit score. A person then decides who to contact.
+> **Nothing is sent to any business.**
 
-Without a key everything works except research: the worker logs why and stops.
+## ✨ At a glance
 
-### Find businesses on OpenStreetMap
+| | |
+|---|---|
+| 🔎 **Discover** | Import a CSV, type leads by hand, or load OpenStreetMap places per campaign |
+| 🧭 **Research** | A LangGraph agent per lead reads pages, picks the next one, records evidence |
+| 🧾 **Prove** | Every observation carries an excerpt that is checked against the live page |
+| 📊 **Score** | A rubric in code, using `Decimal`. The model never sets the number |
+| 🗂️ **Decide** | Stage board, notes, drafts that cite evidence, approval, simulated send |
+| 🛡️ **Protect** | Row-level security per workspace, safe fetcher, masked contacts, spend caps |
+| 🔭 **Observe** | Optional Langfuse tracing of every prompt and answer |
+| ♻️ **Recover** | A killed worker resumes from its last finished step: nothing lost, nothing repeated |
 
-Download a regional extract (`.osm.pbf`) from [Geofabrik](https://download.geofabrik.de) in a
-browser; the site does not allow scripts to fetch these files. Then, with the app running and the
-setup under "Work on it" done, from `apps/api`:
+---
 
+## 🧠 How it works
+
+<div align="center">
+<img src="docs/assets/pipeline.svg" alt="Seven-step research pipeline with animated signal dots" width="100%"/>
+</div>
+
+<details open>
+<summary><b>The loop, in plain words</b></summary>
+
+1. **Import.** A CSV, a typed lead, or an OpenStreetMap place becomes a lead in a campaign.
+2. **Read.** The worker fetches the home page through a safe fetcher (public addresses only).
+3. **Choose.** The AI picks the next page to read, or records what it found.
+4. **Cite.** Each observation must quote the page. Code checks the quote exists.
+5. **Score.** Code turns the answers into points using the rubric. No AI call is needed to rescore.
+6. **Decide.** A person moves the lead through the stages and approves any outreach draft.
+
+</details>
+
+### Lead lifecycle
+
+Only people move leads. The worker never does.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> NEW
+    NEW --> RESEARCHED: worker finishes
+    RESEARCHED --> QUALIFIED: person agrees
+    QUALIFIED --> DRAFTED: draft written
+    DRAFTED --> APPROVED: person approves
+    APPROVED --> CONTACTED: simulated send
+    CONTACTED --> REPLIED
+    REPLIED --> MEETING
+    MEETING --> WON
+    NEW --> LOST
+    RESEARCHED --> LOST
+    QUALIFIED --> LOST
+    CONTACTED --> LOST
 ```
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI[Next.js 16<br/>screens and board]
+    end
+    subgraph Server
+        API[FastAPI<br/>accounts, campaigns,<br/>imports, live progress]
+        WK[Worker<br/>one lead at a time]
+        GR[LangGraph<br/>one thread per lead]
+    end
+    subgraph Data
+        PG[(PostgreSQL<br/>data, queue,<br/>checkpoints, RLS)]
+    end
+    subgraph Outside
+        LLM[Gemini<br/>free tier]
+        FB[OpenRouter<br/>backup model]
+        OSM[OpenStreetMap<br/>extract]
+        SITES[Business websites<br/>untrusted]
+        LF[Langfuse<br/>optional tracing]
+    end
+
+    UI -- "/api forwarded" --> API
+    API --> PG
+    WK -- claims a job --> PG
+    WK --> GR
+    GR -- fetch --> SITES
+    GR -- questions --> LLM
+    LLM -. refused .-> FB
+    GR -. traces .-> LF
+    OSM -- loaded by command --> PG
+```
+
+| Part | What it does |
+|---|---|
+| `apps/web` | Next.js screens. Forwards `/api` to the API, so login cookies stay on one site |
+| `apps/api` | FastAPI: accounts, campaigns, imports, results, live progress |
+| `apps/api/app/modules/leads` | CSV import, normalising, duplicate matching, stages |
+| `apps/api/app/modules/research` | The LangGraph research agent |
+| `apps/api/app/modules/qualification` | The rubric and scoring in code |
+| `apps/api/app/modules/outreach` | Opportunities, drafts, approval, simulated send |
+| `apps/api/app/modules/discovery` | OpenStreetMap loader and per-campaign "Find businesses" |
+| `apps/api/app/modules/quality` | Labelled-set runner and the Quality screen |
+| worker | Takes one lead at a time from a PostgreSQL queue |
+| PostgreSQL | Data, the queue and the research checkpoints |
+
+### Recovery sequence
+
+A lead whose worker is killed is picked up after its **2-minute lease** and continues from its last
+finished step.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W1 as Worker A
+    participant DB as PostgreSQL
+    participant W2 as Worker B
+    W1->>DB: claim lead (lease 120 s)
+    W1->>DB: save checkpoint after step 2
+    Note over W1: process killed
+    W2->>DB: lease expired, claim lead
+    DB-->>W2: last checkpoint (step 2)
+    W2->>DB: continue from step 3, no repeats
+```
+
+---
+
+## 🛡️ Evidence rules
+
+These rules are the heart of the project. They are enforced in code, and the tests check them.
+
+| Rule | Why it matters |
+|---|---|
+| 🧮 **The AI never sets the score.** It answers fixed questions and cites evidence; code does the maths | Numbers stay explainable and reproducible |
+| 🔗 **Quotes are checked.** An observation is kept only if its excerpt is on the page | A claim without a source cannot reach a person |
+| 🔍 **"Not found" means "not seen on the pages read"** | Absence on one page is never presented as a fact |
+| 🧱 **Websites are untrusted.** Public addresses only, pinned after the check, robots.txt obeyed, size and time limited | A hostile page cannot reach internal services or steer the run |
+| 🙈 **Emails and phone numbers are masked** before text reaches the AI | Free tiers may be read by people; contacts stay private |
+| 💸 **Spending is reserved before each call.** A run pauses when a budget or quota is reached | No surprise bills |
+| 🏢 **Workspaces are separated by the database** (row-level security), not only by code | One customer's rows cannot leak into another's |
+
+---
+
+## 🚀 Quick start
+
+**You need:** Docker Desktop, and a free [Google AI Studio](https://aistudio.google.com) key
+(do **not** enable billing).
+
+```mermaid
+flowchart LR
+    A[Copy .env.example to .env] --> B[Add passwords,<br/>SECRET_KEY, LLM_API_KEY]
+    B --> C[docker compose up -d --build]
+    C --> D[Open localhost:3000]
+    D --> E[Create account, service,<br/>campaign, import CSV]
+    E --> F[Press Start research]
+```
+
+1. Copy `.env.example` to `.env`. Fill in the database passwords and a long random `SECRET_KEY`.
+2. Put your free key in `.env` as `LLM_API_KEY`. **Never commit `.env`.**
+3. Run `docker compose up -d --build`.
+4. Open <http://localhost:3000>, create an account, describe a service, create a campaign, import a
+   CSV (name and city are required) and press **Start research**.
+
+> 💡 Without a key everything works **except research**. The worker logs why and stops.
+
+**Optional backup model:** add a free [OpenRouter](https://openrouter.ai) key as
+`OPENROUTER_API_KEY`. It is used only when Gemini refuses. Free providers may keep or train on what
+is sent: public page text with contacts masked, and your service profile.
+
+---
+
+## 🗺️ Find businesses on OpenStreetMap
+
+1. Download a regional extract (`.osm.pbf`) from [Geofabrik](https://download.geofabrik.de) in a
+   browser. The site does not allow scripts to fetch these files.
+2. With the app running and the setup under *Work on it* done, from `apps/api`:
+
+```powershell
 .venv\Scripts\python -m app.discovery load path\to\region-latest.osm.pbf --country IN
 ```
 
-It prints how many businesses it found per city and category, and replaces what was loaded for
-that country before. The cities it looks in are in `app/modules/discovery/places.json`. Each
-campaign then has a **Find businesses** button. The data is © OpenStreetMap contributors (ODbL);
-check the licence's share-alike terms before publishing any of it.
+It prints how many businesses it found per city and category, and replaces what was loaded for that
+country before. The cities are listed in `app/modules/discovery/places.json`. Each campaign then has a
+**Find businesses** button.
 
-### See each AI call
+> ⚖️ Data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+> Check the share-alike terms before publishing any of it.
 
-Put `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` from a free [Langfuse](https://langfuse.com)
-project in `.env` and restart. Every prompt and answer is then sent there. Without keys, nothing
-is.
+---
 
-### Work on it
+## 🔭 See each AI call
 
-```
+Add `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` from a free [Langfuse](https://langfuse.com)
+project to `.env`, then restart. Every prompt and answer is then sent there. Without keys, nothing is.
+
+---
+
+## 🧪 Work on it
+
+```powershell
 cd apps/api
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -e ".[dev]"
@@ -59,80 +235,166 @@ npx playwright install chromium
 npm run test:e2e                           # no AI calls, no real websites
 ```
 
-`scripts/check_llm.py` sends one made-up page to the real provider to prove the key works.
+`scripts/check_llm.py` sends one made-up page to the real provider, to prove the key works.
 
 ### Measure the judgement
 
-Label the set first (see `evaluation/README.md`), empty `OPENROUTER_API_KEY` so one model is used,
-then run it from `apps/api`:
+Label the set first (see [`evaluation/README.md`](evaluation/README.md)). Empty
+`OPENROUTER_API_KEY` so one model is used, then from `apps/api`:
 
-```
+```powershell
 docker compose stop worker
 .venv\Scripts\python -m app.quality tune --country IN
 docker compose start worker
 ```
 
-A run that hits the daily quota pauses; the same command carries on later. If a lead fails,
-nothing is published until it succeeds, or you add `--accept-misses`. To publish how many claims
-are backed, write yes or no in the `backed` column of the claims file and run the command again. `tune --rescore` tries
-new weights on the saved answers with no AI calls. `final` runs once, after the pass mark is saved in
-`evaluation/pass-mark.json`. Totals appear on the Quality screen after the web app is rebuilt.
+- A run that hits the daily quota **pauses**; the same command carries on later.
+- If a lead fails, nothing is published until it succeeds, or you add `--accept-misses`.
+- To publish how many claims are backed, write `yes` or `no` in the `backed` column of the claims
+  file and run the command again.
+- `tune --rescore` tries new weights on saved answers with **no AI calls**.
+- `final` runs once, after the pass mark is saved in `evaluation/pass-mark.json`.
 
-## How it is built
+Totals appear on the Quality screen after the web app is rebuilt.
 
-| Part | What it does |
+---
+
+## 📈 Results
+
+First real run on free tiers, **24 to 26 December 2026**. The first 4 businesses used
+`gemini-3.6-flash` and then hit its daily quota. For the other 6, Gemini was often refusing, so most
+calls went to the OpenRouter backup, `nvidia/nemotron-3.5-super-vl:free`.
+
+| Measure | Result |
 |---|---|
-| `apps/web` | Next.js screens. Forwards `/api` to the API, so login cookies stay on one site |
-| `apps/api` | FastAPI: accounts, campaigns, imports, results, live progress |
-| worker | Takes one lead at a time from a PostgreSQL queue and runs its research |
-| PostgreSQL | Data, the queue and the research checkpoints |
+| Businesses imported | **10** |
+| Finished | **10** |
+| Outcome | **3 qualified**, 7 need review |
+| Quotes checked against the live pages | **18 of 18** found |
+| "Not seen" claims | *Not yet checked by a person* |
+| Websites that could not be read | 2 |
+| Cost | Nothing charged |
 
-A lead whose worker is killed is picked up again after its 2-minute lease and carries on from its
-last finished step. A run can be paused or cancelled between steps.
+> 🧭 The run mixes two models, so it shows that the **pipeline works end to end**, not how well either
+> model judges. The 50-business set in `evaluation/` is not labelled yet, so judgement quality is
+> **not measured yet**. Automated tests use a scripted stand-in for the AI: they prove the pipeline,
+> not the model.
 
-Research is a LangGraph thread per lead: read the home page, let the AI choose the next page or
-record evidence, then judge and score. Choices worth explaining:
+---
 
-- **The AI never sets the score.** It answers fixed questions and cites evidence; code turns
-  the answers into numbers. Confirming "there is no website" rescores with no AI call.
-- **Quotes are checked.** An observation is kept only if its excerpt is on the page. "Not found"
-  is recorded as *not seen on the pages read*, never as a fact.
-- **Websites are untrusted.** The fetcher allows only public addresses, pins the address it
-  checked, obeys robots.txt and limits size and time. Page text is shown to the AI as data.
-- **Email addresses and phone numbers are masked** before text reaches the AI, because the free
-  tier may be read by people.
-- **Spending is reserved before each call**, and a run pauses when a budget or quota is reached.
-- **Workspaces are separated by the database** (row-level security), not only by the code.
+## ⚠️ Known limits
 
-## Known limits
-
-- Pages that need JavaScript are not rendered; they are reported as unreadable.
-- OpenStreetMap lists only some businesses, often without contacts. Stages are moved by hand; nothing moves a lead on its own.
-- Sending is simulated. Recipients are the imported or typed email or phone; contacts on websites
+- Pages that need JavaScript are not rendered. They are reported as unreadable.
+- OpenStreetMap lists only some businesses, often without contacts.
+- Stages are moved by hand. Nothing moves a lead on its own.
+- Sending is **simulated**. Recipients are the imported or typed email or phone. Contacts on websites
   are not collected.
 - The AI cost shown is an estimate from list prices.
 - A run researches only leads that have no score in that campaign yet.
 - Duplicates cannot be merged while research on either one is unfinished.
 - One worker handles one lead at a time.
-- The masking is pattern-based and can miss unusual ways of writing contacts.
+- Masking is pattern-based and can miss unusual ways of writing contacts.
 
-## Results
+---
 
-First real run on free tiers, 24 to 26 December 2026. The first 4 businesses used
-`gemini-3.6-flash` and then hit its daily quota. For the other 6, Gemini was often refusing, so
-most calls went to the OpenRouter backup, `nvidia/nemotron-3.5-super-vl:free`.
+## 🗓️ Roadmap
 
-| | |
-|---|---|
-| Businesses imported | 10 |
-| Finished | 10 |
-| Outcome | 3 qualified, 7 need review |
-| Quotes checked against the live pages | 18 of 18 found |
-| "Not seen" claims | Not yet checked by a person |
-| Websites that could not be read | 2 |
-| Cost | Nothing charged |
+Each milestone ends with something you can show. Plans live in
+[`docs/superpowers/plans`](docs/superpowers/plans) and the design in
+[`docs/superpowers/specs`](docs/superpowers/specs/2026-12-24-locallead-ai-design.md).
 
-The run mixes two models, so it shows that the pipeline works end to end, not how well either
-model judges. The 50-business set in `evaluation/` is
-not labelled yet, so how good the judgement is has not been measured. Automated tests use a
-scripted stand-in for the AI: they show the pipeline works, not how well the model judges.
+
+| # | Milestone | Status | Done when |
+|---|---|---|---|
+| 1 | **Thin path**: login, campaigns, CSV, research, evidence, scoring | ✅ Built | A 10-row CSV becomes scored leads with checkable evidence |
+| 2 | **Proof**: labelled set, quality runner, rubric tuning, Quality screen | 🟡 Tools built, labels pending | One command produces the results table |
+| 3 | **Resilience**: crash recovery, retries, pause, resume, cancel, history | ✅ Built | Killing the worker mid-campaign loses and repeats nothing |
+| 4 | **Full journey**: opportunities, drafts, approval, simulated send, board, notes, OSM discovery, Langfuse | ✅ Built | All ten steps of the success definition work |
+| 5 | **Show it**: fictional demo, hosting, walkthrough | ⬜ Not started | A stranger can use the link without help |
+
+---
+
+## 🧭 Tech stack
+
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white"/>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white"/>
+  <img alt="Playwright" src="https://img.shields.io/badge/tested%20with-Playwright-2EAD33?logo=playwright&logoColor=white"/>
+  <img alt="Ruff" src="https://img.shields.io/badge/lint-Ruff-D7FF64?logo=ruff&logoColor=black"/>
+  <img alt="Docker" src="https://img.shields.io/badge/run%20with-Docker-2496ED?logo=docker&logoColor=white"/>
+  <img alt="Alembic" src="https://img.shields.io/badge/migrations-Alembic-6BA81E"/>
+</p>
+
+---
+
+## 📚 References
+
+**Models and AI**
+- Google Gemini API and free tier: <https://ai.google.dev>
+- OpenRouter (backup model routing): <https://openrouter.ai>
+- LangGraph, stateful agent graphs with checkpoints: <https://langchain-ai.github.io/langgraph/>
+- Langfuse, open-source LLM tracing: <https://langfuse.com>
+
+**Platform**
+- Next.js: <https://nextjs.org> · FastAPI: <https://fastapi.tiangolo.com>
+- PostgreSQL row-level security: <https://www.postgresql.org/docs/current/ddl-rowsecurity.html>
+- `SELECT … FOR UPDATE SKIP LOCKED` for queues: <https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE>
+
+**Data**
+- OpenStreetMap and the ODbL licence: <https://www.openstreetmap.org/copyright>
+- Geofabrik regional extracts: <https://download.geofabrik.de>
+
+**Project documents**
+- Design spec: [`docs/superpowers/specs/2026-12-24-locallead-ai-design.md`](docs/superpowers/specs/2026-12-24-locallead-ai-design.md)
+- Milestone plans: [`docs/superpowers/plans`](docs/superpowers/plans)
+- Evaluation method: [`evaluation/README.md`](evaluation/README.md)
+- Design system: [`DESIGN.md`](DESIGN.md) · Product: [`PRODUCT.md`](PRODUCT.md)
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><b>Does it send emails to businesses?</b></summary>
+
+No. Sending is simulated. Nothing leaves the app.
+</details>
+
+<details>
+<summary><b>Can the AI invent a claim?</b></summary>
+
+It can propose one, but a claim is kept only if its quote is found on the page the agent actually read.
+</details>
+
+<details>
+<summary><b>Does it cost money?</b></summary>
+
+The default setup uses free tiers. Spending is reserved before each call and capped, and the cost
+shown is an estimate from list prices.
+</details>
+
+<details>
+<summary><b>Does it work outside India?</b></summary>
+
+The data loader takes a `--country` flag and reads city lists from `places.json`. Any city can be
+added, though the cities list is hand-edited today.
+</details>
+
+<details>
+<summary><b>Is my data shared?</b></summary>
+
+Only public page text (with contacts masked) and your service profile go to the AI providers. If you
+set Langfuse keys, prompts and answers also go there. Without keys, nothing is sent to Langfuse.
+</details>
+
+---
+
+## 📌 Status
+
+A **personal project** built to show applied AI engineering. Not yet a hosted product.
+
+<div align="center">
+
+<sub>Built on evidence, not guesses · map data © OpenStreetMap contributors</sub>
+
+</div>

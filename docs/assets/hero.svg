@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" role="img" aria-labelledby="t d">
+  <title id="t">LocalLead AI: find local businesses, check the evidence, decide who to contact</title>
+  <desc id="d">Animated banner. A scanner line sweeps over a field of business nodes; matched nodes light up with evidence links.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b14"/>
+      <stop offset="1" stop-color="#0d1a2e"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#22d3ee" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a5f3fc"/>
+      <stop offset="0.5" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#c4b5fd"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="380" fill="url(#bg)"/>
+
+  <!-- grid -->
+  <g stroke="#1e293b" stroke-width="1" opacity="0.7">
+    <path d="M0 60H1200M0 120H1200M0 180H1200M0 240H1200M0 300H1200M0 360H1200"/>
+    <path d="M120 0V380M240 0V380M360 0V380M480 0V380M600 0V380M720 0V380M840 0V380M960 0V380M1080 0V380"/>
+  </g>
+
+  <!-- business nodes -->
+  <g fill="#334155">
+    <circle cx="700" cy="90" r="6"/><circle cx="760" cy="150" r="6"/><circle cx="820" cy="95" r="6"/>
+    <circle cx="880" cy="200" r="6"/><circle cx="940" cy="130" r="6"/><circle cx="1000" cy="250" r="6"/>
+    <circle cx="1060" cy="170" r="6"/><circle cx="1120" cy="90" r="6"/><circle cx="740" cy="260" r="6"/>
+    <circle cx="800" cy="320" r="6"/><circle cx="920" cy="310" r="6"/><circle cx="1090" cy="310" r="6"/>
+  </g>
+  <g fill="#22d3ee" filter="url(#glow)">
+    <circle cx="760" cy="150" r="7"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="940" cy="130" r="7"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.4s" begin="0.8s" repeatCount="indefinite"/></circle>
+    <circle cx="1060" cy="170" r="7"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.4s" begin="1.6s" repeatCount="indefinite"/></circle>
+  </g>
+  <g stroke="#22d3ee" stroke-width="1" opacity="0.35">
+    <path d="M760 150L940 130L1060 170L880 200Z" fill="none"/>
+  </g>
+
+  <!-- scanner -->
+  <rect x="0" y="-120" width="1200" height="120" fill="url(#beam)">
+    <animate attributeName="y" values="-120;380" dur="5s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- title -->
+  <text x="60" y="150" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="78" font-weight="800" fill="url(#title)" letter-spacing="-2">LocalLead AI</text>
+  <text x="62" y="200" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" fill="#cbd5e1">Find the businesses worth pitching.</text>
+  <text x="62" y="236" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#94a3b8">Every claim links to the page it came from.</text>
+
+  <!-- chips -->
+  <g font-family="Consolas, Menlo, monospace" font-size="16">
+    <rect x="62" y="270" width="150" height="38" rx="19" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.6"/>
+    <text x="137" y="295" text-anchor="middle" fill="#67e8f9">Gemini</text>
+    <rect x="226" y="270" width="190" height="38" rx="19" fill="#0f172a" stroke="#a78bfa" stroke-opacity="0.6"/>
+    <text x="321" y="295" text-anchor="middle" fill="#c4b5fd">LangGraph</text>
+    <rect x="430" y="270" width="150" height="38" rx="19" fill="#0f172a" stroke="#34d399" stroke-opacity="0.6"/>
+    <text x="505" y="295" text-anchor="middle" fill="#6ee7b7">FastAPI</text>
+    <rect x="594" y="270" width="150" height="38" rx="19" fill="#0f172a" stroke="#f472b6" stroke-opacity="0.6"/>
+    <text x="669" y="295" text-anchor="middle" fill="#f9a8d4">Next.js 16</text>
+    <rect x="758" y="270" width="150" height="38" rx="19" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.6"/>
+    <text x="833" y="295" text-anchor="middle" fill="#fde68a">PostgreSQL</text>
+  </g>
+</svg>
