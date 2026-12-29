@@ -7,8 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-overpass), sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-barlow), sans-serif;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -49,29 +48,30 @@
 }
 
 :root {
-  --navy: #10224a;
-  --line: #d7263d;
-  --signal: #ffc400;
-  --track: #c5ccd8;
-  --background: #eef1f4;
-  --foreground: #111a2b;
-  --card: #fff;
-  --card-foreground: #111a2b;
-  --popover: #fff;
-  --popover-foreground: #111a2b;
+  color-scheme: dark;
+  --signal: #ff6a2b;
+  --lime: #9cf06a;
+  --line: #fff6dc;
+  --track: #3a3933;
+  --background: #10100e;
+  --foreground: #fff6dc;
+  --card: #10100e;
+  --card-foreground: #fff6dc;
+  --popover: #1b1b18;
+  --popover-foreground: #fff6dc;
   --primary: var(--signal);
-  --primary-foreground: #111a2b;
-  --secondary: #e3e9f4;
-  --secondary-foreground: #10224a;
-  --muted: #e6eaf0;
-  --muted-foreground: #4d586e;
-  --accent: #eaf0ff;
-  --accent-foreground: #10224a;
-  --destructive: #b3142b;
-  --border: #d5dbe4;
-  --input: #9aa4b8;
-  --ring: #2f55b5;
-  --radius: 0.375rem;
+  --primary-foreground: #160900;
+  --secondary: #26251f;
+  --secondary-foreground: #fff6dc;
+  --muted: #26251f;
+  --muted-foreground: #b4b09f;
+  --accent: #26251f;
+  --accent-foreground: #fff6dc;
+  --destructive: #ff6b81;
+  --border: #3a3933;
+  --input: #6b685c;
+  --ring: #7fb8ff;
+  --radius: 0.25rem;
 }
 
 @layer base {
@@ -84,12 +84,12 @@
   }
   html {
     @apply font-sans;
-    caret-color: var(--navy);
+    caret-color: var(--signal);
     scrollbar-color: var(--track) transparent;
   }
   ::selection {
     background: var(--signal);
-    color: var(--foreground);
+    color: var(--primary-foreground);
   }
   h1,
   h2 {
@@ -105,68 +105,166 @@
   }
 }
 
+/* Unlayered on purpose: headings are loud everywhere, whatever a screen asks for. */
+h1,
+h2,
+.brand,
+.stat,
+.band strong,
+.agent-graph b,
+.hero,
+.headline,
+.ticker,
+.stamp,
+.big-link {
+  font-family: var(--font-anton), sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+main h1 {
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  line-height: 1;
+}
+main h2 {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+main .panel h1 {
+  font-size: 2.75rem;
+  overflow-wrap: normal;
+}
+.brand {
+  font-size: 1.5rem;
+}
+[data-slot="button"] {
+  border-radius: 999px;
+  padding-inline: 1.1rem;
+  font-weight: 700;
+}
+
 @layer components {
+  /* No boxes: a heavy rule opens each section. */
   .panel {
-    border-radius: var(--radius);
-    background: var(--card);
-    padding: 1rem 1.25rem;
+    border-top: 3px solid var(--foreground);
+    padding-top: 0.75rem;
   }
   .panel .panel {
-    border: 1px solid var(--border);
-    padding: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .stat {
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    overflow-wrap: normal;
+    line-height: 1.05;
   }
 
-  /* The signature: stations on a line, travelled part in red. */
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    background: var(--band);
+    color: #10100e;
+    padding: 0.5rem 1.25rem;
+  }
+  .band strong {
+    min-width: 2ch;
+    font-size: 4.5rem;
+    line-height: 1.15;
+  }
+  .band h3 {
+    min-width: 8rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  .band ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .band a {
+    display: block;
+    border: 2px solid #10100e;
+    border-radius: 999px;
+    padding: 0.125rem 0.75rem;
+    font-weight: 600;
+  }
+  .band a:hover,
+  .band a:focus-visible {
+    background: #10100e;
+    color: var(--band);
+    outline-color: #10100e;
+  }
+
+  /* A lead's progress: solid segments, the current one orange. */
   .stage-line {
     display: flex;
+    gap: 3px;
     overflow-x: auto;
-    padding: 0.5rem 0.25rem 0.25rem;
   }
   .stage-line li {
-    position: relative;
     flex: 1 0 5.5rem;
-    padding-top: 2rem;
+    border-top: 1.5rem solid var(--track);
+    padding-top: 0.25rem;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--muted-foreground);
   }
-  .stage-line li::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    left: 0;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 5px solid var(--track);
-    border-radius: 50%;
-    background: var(--card);
-  }
-  .stage-line li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 0.4rem;
-    left: 1.25rem;
-    right: 0;
-    height: 0.45rem;
-    background: var(--track);
-  }
-  .stage-line li[data-state="done"],
-  .stage-line li[aria-current] {
+  .stage-line li[data-state="done"] {
+    border-color: var(--foreground);
     color: var(--foreground);
   }
-  .stage-line li[data-state="done"]::before,
-  .stage-line li[aria-current]::before {
-    border-color: var(--line);
-  }
-  .stage-line li[data-state="done"]::after {
-    background: var(--line);
-  }
-  .stage-line li[aria-current]::before {
-    box-shadow: 0 2px 8px rgb(215 38 61 / 0.45);
-    background: var(--signal);
+  .stage-line li[aria-current] {
+    border-color: var(--signal);
+    color: var(--signal);
   }
 
+  /* The agent's steps, each with its own colour: solid once it has been there. */
+  .agent-graph {
+    display: grid;
+    gap: 3px;
+  }
+  .agent-graph li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    border: 2px solid var(--step);
+    padding: 0.5rem 0.75rem;
+    color: var(--step);
+  }
+  @media (min-width: 48rem) {
+    .agent-graph {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .agent-graph li {
+      min-height: 8rem;
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  .agent-graph li:nth-child(1) { --step: #7fb8ff; }
+  .agent-graph li:nth-child(2) { --step: #9cf06a; }
+  .agent-graph li:nth-child(3) { --step: #ff8fd0; }
+  .agent-graph li:nth-child(4) { --step: #ffd23f; }
+  .agent-graph li:nth-child(5) { --step: #ff6a2b; }
+  .agent-graph b {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  .agent-graph span {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .agent-graph li[data-state="done"],
+  .agent-graph li[data-state="your turn"] {
+    background: var(--step);
+    color: #10100e;
+  }
+  .agent-graph li[data-state="working"] {
+    background: repeating-linear-gradient(-45deg, var(--step) 0 12px, transparent 12px 24px) 0 100% / 100% 0.75rem no-repeat;
+    animation: march 0.8s linear infinite;
+  }
   /* Each fact is a stop; the marker and the track below say how sure it is. */
   .stops > li {
     position: relative;
@@ -180,9 +278,9 @@
     left: 0;
     width: 1.125rem;
     height: 1.125rem;
-    border: 4px solid var(--navy);
+    border: 4px solid var(--line);
     border-radius: 50%;
-    background: var(--navy);
+    background: var(--line);
   }
   .stops > li:not(:last-child)::after {
     content: "";
@@ -190,7 +288,7 @@
     top: 1.2rem;
     bottom: -0.2rem;
     left: 0.4rem;
-    border-left: 0.3rem solid var(--navy);
+    border-left: 0.3rem solid var(--line);
   }
   .stops > li[data-kind="inference"]::before {
     background: var(--card);
@@ -206,11 +304,383 @@
     border-left: 0.3rem dotted var(--track);
   }
   .stops > li[data-kind="conflicting"]::before {
-    border-color: var(--line);
-    background: var(--line);
+    border-color: var(--warn);
+    background: var(--warn);
   }
   .stops > li[data-kind="outdated"]::before {
     border-color: var(--track);
     background: var(--track);
+  }
+
+}
+
+.hero {
+  overflow: hidden;
+  font-size: clamp(3.5rem, 11vw, 9rem);
+  line-height: 1.02;
+}
+.hero li:nth-child(1) { color: #7fb8ff; }
+.hero li:nth-child(2) { color: #9cf06a; }
+.hero li:nth-child(3) { color: #ff8fd0; }
+.hero li:nth-child(4) { color: #ffd23f; }
+.hero li:nth-child(5) { color: #ff6a2b; }
+
+.headline {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.1;
+}
+.headline em {
+  color: var(--signal);
+  font-style: normal;
+}
+/* Two copies side by side; moving by one copy loops without a seam. */
+.ticker {
+  display: flex;
+  overflow: hidden;
+  background: #9cf06a;
+  color: #10100e;
+  font-size: 1.75rem;
+  white-space: nowrap;
+}
+.ticker ul {
+  display: flex;
+  flex: none;
+  min-width: 100%;
+  justify-content: space-around;
+  animation: roll 30s linear infinite;
+}
+.ticker li {
+  padding: 0.25rem 1.5rem;
+}
+.ticker b {
+  font-weight: 400;
+  background: #10100e;
+  color: #9cf06a;
+  padding-inline: 0.4rem;
+}
+.ticker:hover ul {
+  animation-play-state: paused;
+}
+
+/* The verdict lands like a rubber stamp. */
+.stamp {
+  display: inline-block;
+  rotate: -6deg;
+  border: 4px double currentColor;
+  padding: 0.25rem 0.75rem;
+  color: #ffd23f;
+  font-size: 1.75rem;
+  animation: stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.stamp[data-verdict="QUALIFIED"] { color: #9cf06a; }
+.stamp[data-verdict*="DISQUALIFIED"], .stamp[data-verdict="REJECTED"] { color: var(--destructive); }
+
+@keyframes roll {
+  to {
+    translate: -100% 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
+/* Phone first; wider screens add to it. */
+input:not([type="file"]),
+select,
+[data-slot="button"] {
+  min-height: 2.75rem;
+}
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+/* Menu: a bottom bar on a phone, a rail down the side from tablets up. */
+.rail .brand {
+  display: block;
+  padding: 0.75rem 1rem 0;
+}
+.tabs {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  border-top: 3px solid var(--foreground);
+  background: var(--background);
+}
+.tabs > a,
+.more-button {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tabs a[aria-current] {
+  background: var(--signal);
+  color: var(--primary-foreground);
+}
+.more:popover-open {
+  inset: auto 0.5rem 4rem auto;
+  display: grid;
+  min-width: 11rem;
+  border: 3px solid var(--foreground);
+  background: var(--popover);
+  color: var(--foreground);
+}
+.more a,
+.more .out {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 700;
+}
+.shell {
+  padding-bottom: 4.5rem;
+}
+
+.split {
+  display: grid;
+  align-items: start;
+  gap: 2rem;
+}
+.big-link {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.big-link:hover {
+  color: var(--signal);
+}
+
+/* Bento board. New is the constant queue; every other stage is a tile beside it. */
+main:has(.board) {
+  max-width: none;
+  gap: 1rem;
+}
+main:has(.board) h1 {
+  font-size: 3rem;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.board section {
+  display: flex;
+  min-width: 0;
+  min-height: 9rem;
+  flex-direction: column;
+  border-top: 0.4rem solid var(--band);
+  background: color-mix(in srgb, var(--band) 9%, #171714);
+  transition: scale 0.18s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.18s;
+}
+.board section[data-over] {
+  scale: 1.025;
+  background: color-mix(in srgb, var(--band) 30%, #171714);
+  outline: 3px dashed var(--band);
+  outline-offset: -3px;
+}
+.board section[data-stage="NEW"],
+.board section[data-stage="LOST"] {
+  grid-column: 1 / -1;
+}
+main .board h2 {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  color: var(--band);
+  font-size: 1.1rem;
+}
+.board h2 b {
+  display: inline-block;
+  font-size: 1.75rem;
+  font-weight: 400;
+  animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cards {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  gap: 0.4rem;
+  overflow-y: auto;
+  padding: 0 0.4rem 0.4rem;
+}
+.cards > p {
+  align-self: center;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+/* On a phone the queue is one swipeable row, so the tiles stay close. */
+.board section[data-stage="NEW"] .cards {
+  grid-auto-columns: 78%;
+  grid-auto-flow: column;
+  overflow-x: auto;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  background: var(--band);
+  color: #10100e;
+  padding: 0.5rem 0.6rem;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  user-select: none;
+  box-shadow: 0 0 0 transparent;
+}
+div.card[aria-hidden],
+body > .card {
+  box-shadow: 0 1.25rem 2rem rgb(0 0 0 / 0.55);
+  cursor: grabbing;
+}
+.card.lifted {
+  opacity: 0.3;
+}
+.card > a {
+  font-family: var(--font-anton), sans-serif;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.card p {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+}
+.card p b {
+  margin-left: auto;
+  font-size: 1.1rem;
+}
+.grip {
+  touch-action: none;
+  margin: -0.5rem 0 -0.5rem -0.6rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 1.1rem;
+}
+.card select,
+.card [data-slot="button"] {
+  max-width: 100%;
+  border-color: #10100e;
+  background: #10100e;
+  color: #fff6dc;
+  font-size: 0.8125rem;
+}
+@keyframes pop {
+  from {
+    scale: 1.8;
+  }
+}
+
+@media (min-width: 64rem) {
+  /* New runs the full height; nine tiles share the rest. Nothing scrolls sideways. */
+  .board {
+    grid-template-columns: 16rem repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    height: max(36rem, calc(100dvh - 11rem));
+  }
+  .board section {
+    min-height: 0;
+  }
+  .board section[data-stage="NEW"] {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  .board section[data-stage="NEW"] .cards {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow-x: hidden;
+  }
+  .board section[data-stage="DRAFTED"],
+  .board section[data-stage="WON"],
+  .board section[data-stage="LOST"] {
+    grid-column: span 2;
+  }
+  .card select {
+    min-height: 1.9rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  .rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100dvh;
+    flex-direction: column;
+    gap: 1.5rem;
+    border-right: 3px solid var(--foreground);
+    overflow-y: auto;
+  }
+  .rail .brand {
+    padding-top: 1.25rem;
+  }
+  .tabs {
+    position: static;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    border: 0;
+  }
+  .tabs > a,
+  .more a {
+    display: block;
+    min-height: 0;
+    padding: 0.35rem 1rem;
+    font-family: var(--font-anton), sans-serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .tabs a:hover:not([aria-current]) {
+    color: var(--signal);
+  }
+  .more-button {
+    display: none;
+  }
+  /* The same links as the phone's More panel, laid straight into the rail. */
+  .more {
+    display: contents;
+  }
+  .more .out {
+    margin-top: auto;
+    padding-block: 1rem;
+  }
+  input:not([type="file"]),
+  select,
+  [data-slot="button"] {
+    min-height: 2.25rem;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+}
+
+@keyframes march {
+  to {
+    background-position: 34px 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-graph li,
+  .ticker ul,
+  .stamp,
+  .board h2 b {
+    animation: none !important;
   }
 }

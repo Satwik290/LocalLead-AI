@@ -1,20 +1,41 @@
 "use client";
 
+import { useGSAP } from "@gsap/react";
+import { gsap } from "gsap";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { drag, land, lift } from "@/components/drag-card";
 import { Problem } from "@/components/field";
-import { STAGES, StageSelect } from "@/components/stage-select";
+import SplitText from "@/components/SplitText";
+import { STAGE_COLOURS, STAGES, StageSelect } from "@/components/stage-select";
 import { api, type Schema } from "@/lib/api";
 import { label } from "@/lib/format";
 import { useLoad } from "@/lib/use-load";
 
+gsap.registerPlugin(useGSAP);
+
 export default function Board() {
   const leads = useLoad<Schema<"LeadOut">[]>("/leads");
   const [problem, setProblem] = useState("");
-  const [moved, setMoved] = useState(""); // its card remounts in another column
+  const [moved, setMoved] = useState(""); // its card remounts in another lane
+  const [over, setOver] = useState(""); // the lane a dragged card is above
+  const board = useRef<HTMLDivElement>(null);
 
-  async function move(id: string, stage: string) {
+  // Cards deal themselves in when the board arrives.
+  useGSAP(
+    () => {
+      if (!leads.data || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.from(".card", { y: 24, rotation: -3, autoAlpha: 0, duration: 0.5, ease: "back.out(1.7)", stagger: 0.035, clearProps: "transform,opacity,visibility" });
+    },
+    { scope: board, dependencies: [!!leads.data] },
+  );
+
+  const cardOf = (id: string) => board.current?.querySelector<HTMLElement>(`[data-id="${id}"]`) ?? null;
+
+  async function move(id: string, stage: string, dragged?: HTMLElement) {
     setProblem("");
+    const from = cardOf(id);
+    const ghost = dragged ?? (from && lift(from));
     try {
       await api(`/leads/${id}/stage`, { method: "PUT", body: { stage } });
       setMoved(id);
@@ -22,41 +43,61 @@ export default function Board() {
       setProblem((e as Error).message);
     }
     await leads.reload();
+    // One tick for the new lane to draw its card, then fly there.
+    if (ghost) setTimeout(() => land(ghost, cardOf(id)), 30);
   }
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Board</h1>
+      <SplitText tag="h1" text="Board" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
+      <p className="-mt-4 text-muted-foreground">
+        <span className="max-md:hidden">Drag a card to another stage, or choose its stage and press Move.</span>
+        <span className="md:hidden">Drag a card by its ⠿ handle, or use its stage menu.</span>
+      </p>
       <Problem message={problem || leads.error} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {STAGES.map((stage) => {
+      <div ref={board} className="board">
+        {STAGES.map((stage, i) => {
           const here = leads.data?.filter((lead) => lead.status === stage) ?? [];
           const title = `${label(stage)} (${here.length})`;
           return (
             <section
               key={stage}
               aria-label={title}
-              className="grid content-start gap-2 rounded-md bg-muted p-2 text-sm break-words"
+              data-stage={stage}
+              data-over={over === stage || undefined}
+              style={{ "--band": STAGE_COLOURS[i] } as React.CSSProperties}
             >
-              <h2 className="flex items-center gap-2 font-extrabold">
-                <span aria-hidden className={`size-3 rounded-full border-4 bg-card ${here.length ? "border-[var(--line)]" : "border-[var(--track)]"}`} />
-                {title}
+              <h2>
+                <b key={here.length}>{here.length}</b> {label(stage)}
               </h2>
-              {here.map((lead) => (
-                <div key={lead.id} className="grid gap-2 rounded-md border bg-card p-2">
-                  <Link className="underline" href={`/leads/${lead.id}`}>
-                    {lead.name}
-                  </Link>
-                  <StageSelect
-                    key={lead.status}
-                    name={`Stage of ${lead.name}`}
-                    moveName={`Move ${lead.name}`}
-                    value={lead.status}
-                    focus={moved === lead.id}
-                    onMove={(next) => move(lead.id, next)}
-                  />
-                </div>
-              ))}
+              <div className="cards">
+                {!here.length && <p>Drop here</p>}
+                {here.map((lead) => (
+                  <article
+                    key={lead.id}
+                    data-id={lead.id}
+                    className="card"
+                    onPointerDown={(e) => drag(e, setOver, (next, ghost) => move(lead.id, next, ghost))}
+                  >
+                    <Link href={`/leads/${lead.id}`} draggable={false}>
+                      {lead.name}
+                    </Link>
+                    <p>
+                      <span className="grip" aria-hidden>⠿</span>
+                      {lead.city}
+                      {lead.score != null && <b>{Math.round(lead.score)}</b>}
+                    </p>
+                    <StageSelect
+                      key={lead.status}
+                      name={`Stage of ${lead.name}`}
+                      moveName={`Move ${lead.name}`}
+                      value={lead.status}
+                      focus={moved === lead.id}
+                      onMove={(next) => move(lead.id, next)}
+                    />
+                  </article>
+                ))}
+              </div>
             </section>
           );
         })}

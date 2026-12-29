@@ -22,7 +22,7 @@ export function EvidenceList({
             {day(e.created_at)}
           </p>
           <p className="text-base font-bold">{e.claim}</p>
-          {e.excerpt && <blockquote className="my-1 rounded-md bg-[#fff3c4] px-3 py-1.5 italic">“{e.excerpt}”</blockquote>}
+          {e.excerpt && <blockquote className="my-1 text-lg leading-snug italic">“{e.excerpt}”</blockquote>}
           <p className="text-muted-foreground">
             <Source url={e.source_url} fallback={e.source} />
             {e.pages_read.length > 0 && <> · pages read: {e.pages_read.join(", ")}</>}

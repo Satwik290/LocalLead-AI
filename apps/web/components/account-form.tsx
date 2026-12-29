@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Hero } from "@/components/hero";
 import SplitText from "@/components/SplitText";
 import { Choice, Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,9 @@ export function AccountForm({ creating }: { creating: boolean }) {
   }
 
   return (
-    <main className="mx-auto my-auto grid w-full max-w-sm gap-4 rounded-md bg-card p-6">
+    <main className="mx-auto my-auto grid w-full max-w-6xl items-center gap-10 p-6 lg:grid-cols-[1fr_24rem]">
+      <Hero />
+      <div className="panel grid gap-4">
       <SplitText
         tag="h1"
         text={creating ? "Create your account" : "Log in to LocalLead AI"}
@@ -66,6 +69,7 @@ export function AccountForm({ creating }: { creating: boolean }) {
       <Link className="text-sm underline" href={creating ? "/login" : "/register"}>
         {creating ? "I already have an account" : "Create an account"}
       </Link>
+      </div>
     </main>
   );
 }

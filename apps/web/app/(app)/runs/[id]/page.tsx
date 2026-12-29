@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Problem } from "@/components/field";
@@ -14,7 +15,7 @@ export default function RunHistory() {
   if (!run.data || !leads.data) return <Problem message={run.error || leads.error} />;
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Run history</h1>
+      <SplitText tag="h1" text="Run history" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <p className="text-sm">
         {label(run.data.status)} · {run.data.done} of {run.data.total} done ·{" "}
         <Link className="underline" href={`/campaigns/${run.data.campaign_id}`}>

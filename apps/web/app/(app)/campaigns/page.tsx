@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import Link from "next/link";
 import { useState } from "react";
 import { Choice, Field, Problem } from "@/components/field";
@@ -40,16 +41,16 @@ export default function Campaigns() {
 
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Campaigns</h1>
+      <SplitText tag="h1" text="Campaigns" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <Problem message={campaigns.error} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="split">
       <ul className="grid gap-2">
         {campaigns.data?.map((c) => (
           <li key={c.id} className="panel">
-            <Link className="font-medium underline" href={`/campaigns/${c.id}`}>
+            <Link className="big-link" href={`/campaigns/${c.id}`}>
               {c.name}
             </Link>
-            <span className="text-sm text-muted-foreground"> · {c.city}</span>
+            <p className="text-sm text-muted-foreground">{c.city} · {c.categories.join(", ")}</p>
           </li>
         ))}
       </ul>

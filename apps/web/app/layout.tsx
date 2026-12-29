@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { Overpass } from "next/font/google";
+import { Anton, Barlow } from "next/font/google";
 import "./globals.css";
 
-const overpass = Overpass({
-  variable: "--font-overpass",
+const barlow = Barlow({
+  variable: "--font-barlow",
+  weight: ["400", "500", "600", "700", "800", "900"],
   subsets: ["latin"],
 });
+const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "LocalLead AI",
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${overpass.variable} h-full antialiased`}>
+    <html lang="en" className={`${barlow.variable} ${anton.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

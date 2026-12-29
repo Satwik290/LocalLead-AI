@@ -1,5 +1,6 @@
 "use client";
 
+import SplitText from "@/components/SplitText";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Discover } from "@/components/discover";
@@ -53,7 +54,7 @@ export default function CampaignPage() {
   if (!campaign.data) return <Problem message={campaign.error} />;
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{campaign.data.name}</h1>
+      <SplitText tag="h1" text={campaign.data.name} textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <p className="-mt-4 text-muted-foreground">
         {campaign.data.city} · {campaign.data.categories.join(", ")}
       </p>

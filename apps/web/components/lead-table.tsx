@@ -18,7 +18,7 @@ export function LeadTable({ leads }: { leads?: Schema<"LeadOut">[] }) {
         <thead>
           <tr className="border-b-2 text-left text-sm text-muted-foreground">
             <th className="p-2 font-semibold">Business</th>
-            <th className="p-2 font-semibold">City</th>
+            <th className="hidden p-2 font-semibold sm:table-cell">City</th>
             <th className="p-2 font-semibold">Status</th>
             <th className="p-2 text-right font-semibold">Score</th>
           </tr>
@@ -29,12 +29,15 @@ export function LeadTable({ leads }: { leads?: Schema<"LeadOut">[] }) {
               <td className="p-2">
                 <span className="flex items-center gap-3">
                   <Dot score={lead.score} />
-                  <Link className="font-bold hover:underline" href={`/leads/${lead.id}`}>
-                    {lead.name}
-                  </Link>
+                  <span>
+                    <Link className="font-bold hover:underline" href={`/leads/${lead.id}`}>
+                      {lead.name}
+                    </Link>
+                    <span className="block text-xs font-normal text-muted-foreground sm:hidden">{lead.city}</span>
+                  </span>
                 </span>
               </td>
-              <td className="p-2">{lead.city}</td>
+              <td className="hidden p-2 sm:table-cell">{lead.city}</td>
               <td className="p-2">{label(lead.qualification)}</td>
               <td className="p-2 text-right text-lg font-extrabold">{lead.score?.toFixed(2) ?? "—"}</td>
             </tr>
@@ -51,7 +54,7 @@ function Dot({ score }: { score?: number | null }) {
     <span aria-hidden className="grid w-7 shrink-0 place-items-center">
       <span
         style={{ width: size, height: size }}
-        className={`rounded-full ${score == null ? "border-2 border-dashed border-muted-foreground" : "bg-[var(--navy)]"}`}
+        className={`rounded-full ${score == null ? "border-2 border-dashed border-muted-foreground" : "bg-primary"}`}
       />
     </span>
   );

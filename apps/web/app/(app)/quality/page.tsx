@@ -1,3 +1,4 @@
+import SplitText from "@/components/SplitText";
 import results from "./results.json";
 
 // Totals only, written by `python -m app.quality`. No business is named here.
@@ -85,12 +86,13 @@ export default function Quality() {
   const saved = results as Partial<Record<"tune" | "final", Totals>>;
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Quality</h1>
+      <SplitText tag="h1" text="Quality" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <p className="text-sm">
         How often the app agrees with one person on real businesses. The sets are small, one person
         labelled them and one AI model is used, so read the figures with care. The app is told that every
         industry and city in the set is a target, so it almost never rates fit as low.
       </p>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       {SPLITS.map(([split, title]) => (
         <section key={split} className="panel grid gap-2 overflow-x-auto">
           <h2 className="text-xl font-extrabold">{title}</h2>
@@ -101,6 +103,7 @@ export default function Quality() {
           )}
         </section>
       ))}
+      </div>
     </>
   );
 }

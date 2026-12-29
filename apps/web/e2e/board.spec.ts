@@ -27,9 +27,19 @@ test("move a lead on the board and keep a note", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const top = async (name: string) => (await page.getByRole("region", { name }).boundingBox())!.y;
+  expect(await top("New (0)")).toBe(await top("Qualified (0)"));
+  for (const name of ["New (0)", "Researched (0)", "Meeting (1)", "Lost (0)"])
+    await expect(page.getByRole("region", { name })).toBeInViewport();
+  const card = page.getByRole("article").filter({ hasText: "Blue Door Lodge" });
+  await card.dragTo(page.getByRole("region", { name: "Replied (0)" }));
+  await expect(page.getByRole("region", { name: "Replied (1)" })).toContainText("Blue Door Lodge");
+  await page.setViewportSize({ width: 375, height: 800 });
+
   await page.getByRole("link", { name: "Blue Door Lodge" }).click();
-  await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("MEETING");
-  await expect(page.getByText("New → Meeting")).toBeVisible();
+  await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("REPLIED");
+  await expect(page.getByText("Meeting → Replied")).toBeVisible();
   await page.getByLabel("Note").fill("Call <b>Friday</b>");
   await page.getByRole("button", { name: "Add note" }).click();
   await expect(page.getByText("Call <b>Friday</b>")).toBeVisible();
