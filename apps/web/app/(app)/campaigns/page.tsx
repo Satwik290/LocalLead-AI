@@ -40,11 +40,12 @@ export default function Campaigns() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Campaigns</h1>
+      <h1 className="text-3xl font-extrabold">Campaigns</h1>
       <Problem message={campaigns.error} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <ul className="grid gap-2">
         {campaigns.data?.map((c) => (
-          <li key={c.id} className="rounded-md border p-3">
+          <li key={c.id} className="panel">
             <Link className="font-medium underline" href={`/campaigns/${c.id}`}>
               {c.name}
             </Link>
@@ -60,8 +61,8 @@ export default function Campaigns() {
           before creating a campaign.
         </p>
       ) : (
-        <form onSubmit={create} className="grid gap-3 sm:max-w-xl">
-          <h2 className="text-lg font-semibold">New campaign</h2>
+        <form onSubmit={create} className="panel grid gap-3">
+          <h2 className="text-xl font-extrabold">New campaign</h2>
           <Field label="Campaign name" name="name" required maxLength={200} />
           <Field label="Objective" name="objective" />
           <Field label="City" name="city" required maxLength={100} />
@@ -80,6 +81,7 @@ export default function Campaigns() {
           <Button type="submit">Create campaign</Button>
         </form>
       )}
+      </div>
     </>
   );
 }

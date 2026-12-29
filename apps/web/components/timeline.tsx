@@ -35,7 +35,7 @@ export function Timeline({ leadId, stamp }: { leadId: string; stamp: string }) {
 
   return (
     <section className="grid gap-2">
-      <h2 className="text-lg font-semibold">Notes and history</h2>
+      <h2 className="text-xl font-extrabold">Notes and history</h2>
       <form onSubmit={add} className="grid justify-items-start gap-2">
         <div className="w-full">
           <Field
@@ -54,7 +54,7 @@ export function Timeline({ leadId, stamp }: { leadId: string; stamp: string }) {
       <Problem message={problem || entries.error} />
       <ul className="grid gap-1 text-sm">
         {entries.data?.map((entry) => (
-          <li key={entry.id} className="rounded-md border p-2 break-words whitespace-pre-wrap">
+          <li key={entry.id} className="rounded-md border bg-card p-3 break-words whitespace-pre-wrap">
             <span className="text-muted-foreground">{day(entry.created_at)} · </span>
             {shown(entry)}
           </li>

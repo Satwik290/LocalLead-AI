@@ -24,9 +24,9 @@ export function Discover({ campaignId, onDone }: { campaignId: string; onDone: (
   }
 
   return (
-    <section className="grid gap-2">
-      <h2 className="text-lg font-semibold">Find on OpenStreetMap</h2>
-      <Button className="justify-self-start" onClick={find} disabled={busy}>
+    <section className="panel grid gap-2">
+      <h2 className="text-xl font-extrabold">Find on OpenStreetMap</h2>
+      <Button variant="outline" className="justify-self-start" onClick={find} disabled={busy}>
         Find businesses
       </Button>
       <Problem message={problem} />

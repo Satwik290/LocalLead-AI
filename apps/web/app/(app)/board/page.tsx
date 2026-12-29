@@ -26,7 +26,7 @@ export default function Board() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Board</h1>
+      <h1 className="text-3xl font-extrabold">Board</h1>
       <Problem message={problem || leads.error} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {STAGES.map((stage) => {
@@ -36,11 +36,14 @@ export default function Board() {
             <section
               key={stage}
               aria-label={title}
-              className="grid content-start gap-2 rounded-md border p-2 text-sm break-words"
+              className="grid content-start gap-2 rounded-md bg-muted p-2 text-sm break-words"
             >
-              <h2 className="font-semibold">{title}</h2>
+              <h2 className="flex items-center gap-2 font-extrabold">
+                <span aria-hidden className={`size-3 rounded-full border-4 bg-card ${here.length ? "border-[var(--line)]" : "border-[var(--track)]"}`} />
+                {title}
+              </h2>
               {here.map((lead) => (
-                <div key={lead.id} className="grid gap-1 rounded-md border p-2">
+                <div key={lead.id} className="grid gap-2 rounded-md border bg-card p-2">
                   <Link className="underline" href={`/leads/${lead.id}`}>
                     {lead.name}
                   </Link>

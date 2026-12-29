@@ -68,8 +68,8 @@ export function RunProgress({ campaignId, budget, onChange }: Props) {
   }
 
   return (
-    <section className="grid gap-2">
-      <h2 className="text-lg font-semibold">Research</h2>
+    <section className="panel grid gap-2">
+      <h2 className="text-xl font-extrabold">Research</h2>
       {run && (
         <div data-testid="run-progress" aria-live="polite" className="text-sm">
           <p>

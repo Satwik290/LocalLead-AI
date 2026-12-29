@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { api, type Schema } from "@/lib/api";
 import { useLoad, words } from "@/lib/use-load";
 
@@ -40,18 +39,16 @@ export default function Services() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Services you sell</h1>
+      <h1 className="text-3xl font-extrabold">Services you sell</h1>
       <Problem message={error} />
       {data?.map((s) => (
-        <Card key={s.id}>
-          <CardHeader>
-            <h2 className="font-semibold">{s.name}</h2>
-          </CardHeader>
-          <CardContent className="text-sm">{s.description}</CardContent>
-        </Card>
+        <section key={s.id} className="panel">
+          <h2 className="font-extrabold">{s.name}</h2>
+          <p className="text-sm">{s.description}</p>
+        </section>
       ))}
-      <form onSubmit={save} className="grid gap-3 sm:max-w-xl">
-        <h2 className="text-lg font-semibold">Add a service</h2>
+      <form onSubmit={save} className="panel grid gap-3 sm:max-w-xl">
+        <h2 className="text-xl font-extrabold">Add a service</h2>
         <Field label="Service name" name="name" required maxLength={200} />
         <Field label="Description" name="description" area required maxLength={4000} />
         <Field label="Target industries (comma separated)" name="target_industries" />

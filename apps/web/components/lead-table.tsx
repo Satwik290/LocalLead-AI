@@ -1,34 +1,58 @@
+"use client";
+
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import type { Schema } from "@/lib/api";
 import { label } from "@/lib/format";
 
+const never = () => () => {};
+
 export function LeadTable({ leads }: { leads?: Schema<"LeadOut">[] }) {
+  const last = useSyncExternalStore(never, () => sessionStorage.getItem("lead"), () => null);
+  if (leads?.length === 0) {
+    return <p className="panel text-muted-foreground">No leads yet. Add them from a campaign.</p>;
+  }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="panel overflow-x-auto">
+      <table className="w-full">
         <thead>
-          <tr className="border-b text-left">
-            <th className="p-2">Business</th>
-            <th className="p-2">City</th>
-            <th className="p-2">Status</th>
-            <th className="p-2">Score</th>
+          <tr className="border-b-2 text-left text-sm text-muted-foreground">
+            <th className="p-2 font-semibold">Business</th>
+            <th className="p-2 font-semibold">City</th>
+            <th className="p-2 font-semibold">Status</th>
+            <th className="p-2 text-right font-semibold">Score</th>
           </tr>
         </thead>
         <tbody>
           {leads?.map((lead) => (
-            <tr key={lead.id} className="border-b">
+            <tr key={lead.id} aria-current={lead.id === last ? "true" : undefined} className="border-b last:border-0 hover:bg-accent aria-current:bg-accent aria-current:font-bold">
               <td className="p-2">
-                <Link className="underline" href={`/leads/${lead.id}`}>
-                  {lead.name}
-                </Link>
+                <span className="flex items-center gap-3">
+                  <Dot score={lead.score} />
+                  <Link className="font-bold hover:underline" href={`/leads/${lead.id}`}>
+                    {lead.name}
+                  </Link>
+                </span>
               </td>
               <td className="p-2">{lead.city}</td>
               <td className="p-2">{label(lead.qualification)}</td>
-              <td className="p-2">{lead.score?.toFixed(2) ?? "—"}</td>
+              <td className="p-2 text-right text-lg font-extrabold">{lead.score?.toFixed(2) ?? "—"}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Dot({ score }: { score?: number | null }) {
+  const size = score == null ? 16 : 8 + (score / 100) ** 3 * 18;
+  return (
+    <span aria-hidden className="grid w-7 shrink-0 place-items-center">
+      <span
+        style={{ width: size, height: size }}
+        className={`rounded-full ${score == null ? "border-2 border-dashed border-muted-foreground" : "bg-[var(--navy)]"}`}
+      />
+    </span>
   );
 }

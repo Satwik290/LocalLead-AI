@@ -26,8 +26,8 @@ export function AccountForm({ creating }: { creating: boolean }) {
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-sm gap-4 p-6">
-      <h1 className="text-2xl font-semibold">
+    <main className="mx-auto my-auto grid w-full max-w-sm gap-4 rounded-md bg-card p-6">
+      <h1 className="text-3xl font-extrabold">
         {creating ? "Create your account" : "Log in to LocalLead AI"}
       </h1>
       <form onSubmit={submit} className="grid gap-3">

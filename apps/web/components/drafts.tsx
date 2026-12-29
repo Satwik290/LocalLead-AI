@@ -31,10 +31,10 @@ export function Drafts({ leadId, numbers }: { leadId: string; numbers: Map<strin
   const cite = (ids: string[]) => ids.map((i) => `[${numbers.get(i) ?? "?"}]`).join(" ") || "none";
   const create = (channel: string) => act(`/leads/${leadId}/drafts`, "POST", { channel });
   return (
-    <section className="grid gap-3">
+    <section className="panel grid gap-3">
       {opportunity && (
         <>
-          <h2 className="text-lg font-semibold">Opportunity: {opportunity.service}</h2>
+          <h2 className="text-xl font-extrabold">Opportunity: {opportunity.service}</h2>
           <p className="text-sm">Observed on their website: {cite(opportunity.observed)}</p>
           <p className="text-sm">Inferred, not seen or concluded: {cite(opportunity.inferred)}</p>
         </>
@@ -75,7 +75,7 @@ function DraftCard({
     recipient !== (draft.recipient ?? "");
   const path = `/drafts/${draft.id}`;
   return (
-    <div className="grid gap-2 rounded-md border p-3 text-sm">
+    <div className="grid gap-2 border-t pt-3 text-sm">
       <p>
         <b>{draft.channel === "email" ? "Email" : "Phone message"}</b> · version {draft.version} ·
         uses evidence {cites}
