@@ -457,17 +457,24 @@ textarea {
   color: var(--signal);
 }
 
-/* The board: one lane per stage; empty lanes fold to a thin line that still takes a drop. */
+/* Kanban: a column per stage, scrolled sideways. */
 .board {
   display: grid;
-  gap: 3px;
+  min-width: 0;
+  grid-auto-columns: 82%;
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-bottom: 0.75rem;
 }
 .board section {
-  display: grid;
-  gap: 0.75rem;
-  border-left: 0.75rem solid var(--band);
-  background: #191915;
-  padding: 0.75rem;
+  display: flex;
+  min-height: 60dvh;
+  flex-direction: column;
+  border-top: 0.5rem solid var(--band);
+  background: #1b1b17;
+  scroll-snap-align: start;
 }
 .board section[data-over] {
   outline: 3px dashed var(--band);
@@ -476,29 +483,23 @@ textarea {
 main .board h2 {
   display: flex;
   align-items: baseline;
+  justify-content: space-between;
+  flex-direction: row-reverse;
   gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
   color: var(--band);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 .board h2 b {
-  font-size: 3.5rem;
+  font-size: 1.75rem;
   font-weight: 400;
-  line-height: 1.1;
-}
-.board section[data-empty] {
-  padding-block: 0.25rem;
-}
-main .board section[data-empty] h2 {
-  color: var(--muted-foreground);
-  font-size: 1.125rem;
-}
-.board section[data-empty] h2 b {
-  font-size: 1.125rem;
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  flex: 1;
+  align-content: start;
   gap: 0.5rem;
+  padding: 0 0.5rem 0.5rem;
 }
 .board article {
   display: grid;
@@ -588,17 +589,8 @@ main .board section[data-empty] h2 {
   .split {
     grid-template-columns: minmax(0, 1fr) 26rem;
   }
-  .board section {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    align-items: start;
-  }
-  main .board h2 {
-    flex-direction: column;
-    gap: 0;
-  }
-  main .board section[data-empty] h2 {
-    flex-direction: row;
-    gap: 0.5rem;
+  .board {
+    grid-auto-columns: 15rem;
   }
 }
 
