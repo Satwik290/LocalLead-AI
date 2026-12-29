@@ -12,7 +12,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Gemini](https://img.shields.io/badge/Gemini-free%20tier-4285F4?logo=googlegemini&logoColor=white)](https://ai.google.dev)
 [![Langfuse](https://img.shields.io/badge/Langfuse-tracing-0b0b0b)](https://langfuse.com)
-[![License: personal](https://img.shields.io/badge/use-personal%20project-22d3ee)](#status)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee)](LICENSE)
 
 **[Demo](#-try-the-demo) · [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
 
@@ -411,7 +411,8 @@ set Langfuse keys, prompts and answers also go there. Without keys, nothing is s
 
 ## 📌 Status
 
-A **personal open-source project** built to show applied AI engineering. It is made to run locally; there is no hosted version.
+A **personal open-source project** built to show applied AI engineering. It is made to run locally; there is no hosted version. The code is
+under the [MIT License](LICENSE). OpenStreetMap data stays under the ODbL.
 
 <div align="center">
 
