@@ -6,7 +6,8 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.api.common import get_owned
 from app.core.database import workspace_session
@@ -34,11 +35,20 @@ class EntryOut(BaseModel):
     created_at: datetime
 
 
+def _locked(s: Session, lead_id: uuid.UUID, workspace_id: uuid.UUID) -> Lead:
+    """Wait for a merge in progress; a lead it removed is simply not there."""
+    lead = s.scalars(
+        select(Lead).where(Lead.id == lead_id, Lead.workspace_id == workspace_id).with_for_update()
+    ).first()
+    if lead is None:
+        raise HTTPException(404, "Not found")
+    return lead
+
+
 @router.put("/leads/{lead_id}/stage", status_code=204)
 def move(lead_id: uuid.UUID, body: StageIn, context: Context = Depends(current_context)) -> None:
     with workspace_session(context.workspace_id) as s:
-        get_owned(s, Lead, lead_id, context.workspace_id)
-        lead = s.get(Lead, lead_id, with_for_update=True, populate_existing=True)
+        lead = _locked(s, lead_id, context.workspace_id)
         if lead.status == body.stage:
             return
         s.add(
@@ -46,6 +56,7 @@ def move(lead_id: uuid.UUID, body: StageIn, context: Context = Depends(current_c
                 workspace_id=context.workspace_id,
                 lead_id=lead_id,
                 kind="stage",
+                created_at=func.clock_timestamp(),  # in the order the moves were saved
                 detail=f"{lead.status} → {body.stage}",
             )
         )
@@ -59,8 +70,10 @@ def add_note(
     text = body.body.strip()
     if not text:
         raise HTTPException(422, "The note is empty")
+    if "\x00" in text:
+        raise HTTPException(422, "The note holds a character that cannot be saved")
     with workspace_session(context.workspace_id) as s:
-        get_owned(s, Lead, lead_id, context.workspace_id)
+        _locked(s, lead_id, context.workspace_id)
         note = Note(
             workspace_id=context.workspace_id,
             lead_id=lead_id,

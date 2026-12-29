@@ -18,6 +18,7 @@ export default function LeadPage() {
   const research = useLoad<Schema<"ResearchOut">>(`/leads/${id}/research`);
   const [open, setOpen] = useState("");
   const [problem, setProblem] = useState("");
+  const [moveProblem, setMoveProblem] = useState("");
 
   if (!lead.data || !research.data) return <Problem message={lead.error || research.error} />;
   const { score, evidence } = research.data;
@@ -26,11 +27,12 @@ export default function LeadPage() {
   const canConfirm = score?.website_status === "none_listed";
 
   async function move(stage: string) {
+    setMoveProblem("");
     try {
       await api(`/leads/${id}/stage`, { method: "PUT", body: { stage } });
       await lead.reload();
     } catch (e) {
-      setProblem((e as Error).message);
+      setMoveProblem((e as Error).message);
     }
   }
 
@@ -59,8 +61,15 @@ export default function LeadPage() {
       </header>
       <div className="flex items-center gap-2 text-sm">
         <span aria-hidden>Stage</span>
-        <StageSelect name="Stage" value={lead.data.status} onChange={move} />
+        <StageSelect
+          key={lead.data.status}
+          name="Stage"
+          moveName="Move Stage"
+          value={lead.data.status}
+          onMove={move}
+        />
       </div>
+      <Problem message={moveProblem} />
       {!score && <p>Not researched yet. Start research from its campaign.</p>}
       {score && (
         <>

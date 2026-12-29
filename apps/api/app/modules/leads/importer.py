@@ -265,6 +265,14 @@ def _move_outreach(session: Session, keep: Lead, drop: Lead) -> None:
 
 def merge_leads(session: Session, keep: Lead, drop: Lead) -> None:
     """Fold `drop` into `keep`. Every source row is kept."""
+    # Both leads first, always in the same order, so nothing is written to one half way.
+    session.scalars(
+        select(Lead)
+        .where(Lead.id.in_([keep.id, drop.id]))
+        .order_by(Lead.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).all()
     waiting = session.scalar(
         select(func.count())
         .select_from(Job)

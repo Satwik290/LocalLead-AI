@@ -40,10 +40,11 @@ export function Timeline({ leadId, stamp }: { leadId: string; stamp: string }) {
         <div className="w-full">
           <Field
             label="Note"
+            area
             value={note}
             maxLength={2000}
             required
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => setNote((e.target as unknown as HTMLTextAreaElement).value)}
           />
         </div>
         <Button type="submit" disabled={busy}>

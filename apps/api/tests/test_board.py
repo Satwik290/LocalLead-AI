@@ -1,5 +1,8 @@
 """Milestone 4b: lead stages and notes."""
 
+import threading
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -7,6 +10,7 @@ from sqlalchemy import select
 from app.core.database import workspace_session
 from app.integrations.llm.demo import DemoLLM
 from app.models import Activity, Lead, Note
+from app.modules.leads import importer
 from app.modules.leads.importer import merge_leads
 from app.modules.leads.stages import STAGES, later
 from tests.conftest import ORIGIN, register
@@ -94,3 +98,35 @@ def test_another_workspace_gets_nothing(logged_in):
         assert other.post(f"{url}/notes", json={"body": "x"}).status_code == 404
     with workspace_session(logged_in.workspace_id) as s:
         assert s.scalars(select(Note)).all() == s.scalars(select(Activity)).all() == []
+
+
+@pytest.mark.parametrize("action", ["note", "move"])
+def test_a_write_during_a_merge_is_refused_not_lost(logged_in, monkeypatch, action):
+    ids, _ = lead(logged_in, leads=2)
+    drain(DemoLLM())
+    other = f"/api/v1/leads/{ids.lead_ids[1]}"
+    real, answers = importer._move_outreach, []
+
+    def write():
+        if action == "note":
+            answers.append(logged_in.post(f"{other}/notes", json={"body": "late"}).status_code)
+        else:
+            answers.append(move(logged_in, other, "WON").status_code)
+
+    writer = threading.Thread(target=write)
+
+    def and_then_write(s, keep, drop):
+        real(s, keep, drop)
+        writer.start()
+        time.sleep(1.5)  # long enough to finish, unless it has to wait for the merge
+
+    monkeypatch.setattr(importer, "_move_outreach", and_then_write)
+    with workspace_session(logged_in.workspace_id) as s:
+        merge_leads(s, s.get(Lead, ids.lead_id), s.get(Lead, ids.lead_ids[1]))
+    writer.join(timeout=20)
+    assert answers == [404]
+
+
+def test_a_note_with_a_nul_character_is_refused(logged_in):
+    _, url = lead(logged_in)
+    assert logged_in.post(f"{url}/notes", json={"body": "a\u0000b"}).status_code == 422

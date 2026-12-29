@@ -11,11 +11,13 @@ import { useLoad } from "@/lib/use-load";
 export default function Board() {
   const leads = useLoad<Schema<"LeadOut">[]>("/leads");
   const [problem, setProblem] = useState("");
+  const [moved, setMoved] = useState(""); // its card remounts in another column
 
   async function move(id: string, stage: string) {
     setProblem("");
     try {
       await api(`/leads/${id}/stage`, { method: "PUT", body: { stage } });
+      setMoved(id);
     } catch (e) {
       setProblem((e as Error).message);
     }
@@ -43,9 +45,12 @@ export default function Board() {
                     {lead.name}
                   </Link>
                   <StageSelect
+                    key={lead.status}
                     name={`Stage of ${lead.name}`}
+                    moveName={`Move ${lead.name}`}
                     value={lead.status}
-                    onChange={(next) => move(lead.id, next)}
+                    focus={moved === lead.id}
+                    onMove={(next) => move(lead.id, next)}
                   />
                 </div>
               ))}
