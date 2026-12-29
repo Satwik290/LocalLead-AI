@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6">
+ <node id="1" lat="19.800" lon="85.830"><tag k="tourism" v="hotel"/><tag k="name" v="Hotel Sagar"/><tag k="website" v="https://hotelsagar.example"/></node>
+ <node id="2" lat="19.801" lon="85.831"/>
+ <node id="3" lat="19.802" lon="85.832"/>
+ <node id="4" lat="19.810" lon="85.840"><tag k="amenity" v="cafe"/><tag k="name" v="Cafe Lata"/><tag k="phone" v="+91 98765 43210;12"/></node>
+ <node id="5" lat="19.811" lon="85.841"><tag k="shop" v="clothes"/><tag k="name" v="Puri Cloth House"/><tag k="phone" v="call us"/></node>
+ <node id="6" lat="19.812" lon="85.842"><tag k="tourism" v="hotel"/></node>
+ <node id="7" lat="28.600" lon="77.200"><tag k="tourism" v="hotel"/><tag k="name" v="Delhi Inn"/></node>
+ <node id="8" lat="19.813" lon="85.843"><tag k="amenity" v="bench"/><tag k="name" v="A Bench"/></node>
+ <way id="9"><nd ref="2"/><nd ref="3"/><tag k="tourism" v="guest_house"/><tag k="name" v="Sea View Lodge"/></way>
+</osm>

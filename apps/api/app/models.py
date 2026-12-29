@@ -408,3 +408,19 @@ class Note(Owned, Created, Base):
     body: Mapped[str]
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     __table_args__ = (owned_fk("lead_id", "leads"),)
+
+
+class Place(Base):
+    """A business from OpenStreetMap: public, not owned by any workspace."""
+
+    __tablename__ = "places"
+    osm_id: Mapped[str] = mapped_column(primary_key=True)
+    country: Mapped[str] = mapped_column(String(2))
+    city: Mapped[str]
+    category: Mapped[str]
+    name: Mapped[str]
+    website: Mapped[str] = mapped_column(default="")
+    phone: Mapped[str] = mapped_column(default="")
+    email: Mapped[str] = mapped_column(default="")
+    address: Mapped[str] = mapped_column(default="")
+    __table_args__ = (Index("ix_places_country_city_category", "country", "city", "category"),)
