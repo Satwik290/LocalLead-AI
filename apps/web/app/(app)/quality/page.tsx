@@ -92,6 +92,7 @@ export default function Quality() {
         labelled them and one AI model is used, so read the figures with care. The app is told that every
         industry and city in the set is a target, so it almost never rates fit as low.
       </p>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       {SPLITS.map(([split, title]) => (
         <section key={split} className="panel grid gap-2 overflow-x-auto">
           <h2 className="text-xl font-extrabold">{title}</h2>
@@ -102,6 +103,7 @@ export default function Quality() {
           )}
         </section>
       ))}
+      </div>
     </>
   );
 }

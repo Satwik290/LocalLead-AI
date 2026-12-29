@@ -24,7 +24,7 @@ export default function Dashboard() {
     <>
       <SplitText tag="h1" text="Dashboard" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       {!!leads.data?.length && <Headline leads={leads.data} />}
-      <dl className="panel grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+      <dl className="panel grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3">
         {stats.map(([name, value]) => (
           <div key={name} data-testid={`stat-${name}`} className="min-w-0">
             <dt className="text-sm text-muted-foreground">{name}</dt>

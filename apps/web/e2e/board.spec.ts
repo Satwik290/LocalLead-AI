@@ -27,6 +27,10 @@ test("move a lead on the board and keep a note", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
+  await page.getByRole("button", { name: "Won 0" }).click();
+  await expect(page.getByRole("region", { name: "Won (0)" })).toBeInViewport();
+  await page.getByRole("button", { name: "Meeting 1" }).click();
+
   await page.getByRole("link", { name: "Blue Door Lodge" }).click();
   await expect(page.getByLabel("Stage", { exact: true })).toHaveValue("MEETING");
   await expect(page.getByText("New → Meeting")).toBeVisible();

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Motion } from "@/components/motion";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data: me } = useLoad<Schema<"Session_">>("/users/me");
 
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = menu.current;
+    const here = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && here) row.scrollLeft = here.offsetLeft - (row.clientWidth - here.clientWidth) / 2;
+  }, [path, me]);
+
   async function logOut() {
     await api("/auth/logout", { method: "POST" });
     router.push("/login");
@@ -23,23 +31,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="pt-2">
-        <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-1 px-4">
-          <span className="brand mr-3 py-2">LocalLead AI</span>
-          {PAGES.map((page) => {
-            const href = `/${page.toLowerCase()}`;
-            const here = path.startsWith(href);
-            return (
-              <Link
-                key={page}
-                href={href}
-                aria-current={here ? "page" : undefined}
-                className={`rounded-full px-3 py-1 font-semibold ${here ? "bg-foreground text-background" : "hover:bg-muted"}`}
-              >
-                {page}
-              </Link>
-            );
-          })}
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={logOut}>
+        <nav className="topnav">
+          <span className="brand">LocalLead AI</span>
+          <div ref={menu} className="menu">
+            {PAGES.map((page) => {
+              const href = `/${page.toLowerCase()}`;
+              const here = path.startsWith(href);
+              return (
+                <Link key={page} href={href} aria-current={here ? "page" : undefined}>
+                  {page}
+                </Link>
+              );
+            })}
+          </div>
+          <Button variant="ghost" size="sm" className="out" onClick={logOut}>
             Log out
           </Button>
         </nav>

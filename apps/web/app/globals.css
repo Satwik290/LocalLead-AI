@@ -115,7 +115,9 @@ h2,
 .hero,
 .headline,
 .ticker,
-.stamp {
+.stamp,
+.big-link,
+.board article > a {
   font-family: var(--font-anton), sans-serif;
   font-weight: 400;
   text-transform: uppercase;
@@ -221,17 +223,26 @@ main .panel h1 {
   /* The agent's steps, each with its own colour: solid once it has been there. */
   .agent-graph {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
     gap: 3px;
   }
   .agent-graph li {
     display: flex;
-    min-height: 8rem;
-    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     border: 2px solid var(--step);
     padding: 0.5rem 0.75rem;
     color: var(--step);
+  }
+  @media (min-width: 48rem) {
+    .agent-graph {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .agent-graph li {
+      min-height: 8rem;
+      flex-direction: column;
+      align-items: stretch;
+    }
   }
   .agent-graph li:nth-child(1) { --step: #7fb8ff; }
   .agent-graph li:nth-child(2) { --step: #9cf06a; }
@@ -374,6 +385,150 @@ main .panel h1 {
   from {
     opacity: 0;
     scale: 2.2;
+  }
+}
+
+/* Phone first; wider screens add to it. */
+input:not([type="file"]),
+select,
+[data-slot="button"] {
+  min-height: 2.75rem;
+}
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+.topnav {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0 1rem;
+}
+.menu {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.menu a {
+  flex: none;
+  border-radius: 999px;
+  padding: 0.6rem 0.9rem;
+  font-weight: 600;
+}
+.menu a:hover {
+  background: var(--muted);
+}
+.menu a[aria-current] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.split {
+  display: grid;
+  align-items: start;
+  gap: 2rem;
+}
+.big-link {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.big-link:hover {
+  color: var(--signal);
+}
+
+/* The board: a strip to jump by, then one column per stage, swiped sideways. */
+.strip {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.strip button {
+  flex: none;
+  min-height: 2.75rem;
+  border-bottom: 0.3rem solid var(--band);
+  padding: 0 0.75rem;
+  font-weight: 700;
+}
+.board {
+  display: grid;
+  min-width: 0;
+  grid-auto-columns: 85%;
+  grid-auto-flow: column;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.75rem;
+}
+.board section {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  scroll-snap-align: start;
+}
+.board h2 {
+  background: var(--band);
+  color: #10100e;
+  padding: 0.5rem 0.75rem;
+}
+main .board h2 {
+  font-size: 1.5rem;
+}
+.board section[data-empty] h2 {
+  border-bottom: 0.3rem solid var(--band);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.board article {
+  display: grid;
+  gap: 0.5rem;
+  border: 2px solid var(--border);
+  border-left: 0.5rem solid var(--band);
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.board article > a {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.board article p {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+}
+.board article p b {
+  color: var(--foreground);
+  font-size: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .topnav {
+    display: flex;
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+  .topnav .brand {
+    margin-right: 0.75rem;
+  }
+  .topnav .out {
+    margin-left: auto;
+  }
+  input:not([type="file"]),
+  select,
+  [data-slot="button"] {
+    min-height: 2.25rem;
+  }
+  .split {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+  .board {
+    grid-auto-columns: 17rem;
   }
 }
 

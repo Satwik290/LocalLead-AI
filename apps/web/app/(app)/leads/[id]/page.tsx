@@ -51,12 +51,12 @@ export default function LeadPage() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-2">
+      <header className="grid gap-3">
         <h1 className="text-3xl font-extrabold">
           {lead.data.name} · {lead.data.city}
         </h1>
         {score && (
-          <p>
+          <p className="flex flex-wrap items-center gap-x-3">
             Score <b data-testid="score" className="text-5xl font-black">{score.total.toFixed(2)}</b>{" "}
             <b key={score.status} data-testid="qualification" className="stamp" data-verdict={score.status}>{label(score.status)}</b>
           </p>

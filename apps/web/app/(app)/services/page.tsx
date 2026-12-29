@@ -42,13 +42,16 @@ export default function Services() {
     <>
       <SplitText tag="h1" text="Services you sell" textAlign="left" trigger="load" splitType="words, chars" delay={25} duration={0.6} />
       <Problem message={error} />
+      <div className="split">
+      <div className="grid gap-6">
       {data?.map((s) => (
         <section key={s.id} className="panel">
           <h2 className="font-extrabold">{s.name}</h2>
           <p className="text-sm">{s.description}</p>
         </section>
       ))}
-      <form onSubmit={save} className="panel grid gap-3 sm:max-w-xl">
+      </div>
+      <form onSubmit={save} className="panel grid gap-3">
         <h2 className="text-xl font-extrabold">Add a service</h2>
         <Field label="Service name" name="name" required maxLength={200} />
         <Field label="Description" name="description" area required maxLength={4000} />
@@ -62,6 +65,7 @@ export default function Services() {
         <Problem message={problem} />
         <Button type="submit">Save service</Button>
       </form>
+      </div>
     </>
   );
 }

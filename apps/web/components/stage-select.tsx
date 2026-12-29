@@ -16,6 +16,8 @@ export const STAGES = [
   "LOST",
 ];
 
+export const STAGE_COLOURS = ["#fff6dc", "#7fb8ff", "#9cf06a", "#ff8fd0", "#ffd23f", "#c3a6ff", "#5fe0d0", "#ff9d5c", "#9cf06a", "#8d8a7e"];
+
 /**
  * Nothing moves until the Move button: arrow keys change a select at every step.
  * Give it `key={value}` so it starts again from the saved stage.
