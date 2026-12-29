@@ -14,7 +14,7 @@
 [![Langfuse](https://img.shields.io/badge/Langfuse-tracing-0b0b0b)](https://langfuse.com)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee)](LICENSE)
 
-**[Demo](#-try-the-demo) · [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
+**[Demo](#-try-the-demo) · [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Agents](#-agents-and-orchestration) · [Architecture](#-architecture) · [Evidence rules](#-evidence-rules) · [Roadmap](#-roadmap) · [References](#-references)**
 
 </div>
 
@@ -79,6 +79,78 @@ stateDiagram-v2
     QUALIFIED --> LOST
     CONTACTED --> LOST
 ```
+
+---
+
+## 🤖 Agents and orchestration
+
+There is **one agent**: the research agent, run once per lead. Everything around it is ordinary code.
+
+<div align="center">
+<img src="docs/assets/orchestration.svg" alt="Animated view of the graph: start, a decide and act loop, then qualify and score, with the AI and checkpoints underneath" width="100%"/>
+</div>
+
+### Who calls the AI
+
+| Call | When | What it may return | What code checks |
+|---|---|---|---|
+| **Research agent** (`decide`) | Each step of the loop | One action: `fetch_page`, `record_evidence` or `finish` | Same website only, quote is on the page, page and step limits |
+| **Qualifier** (`qualify`) | Once, after the loop | An option and evidence ids for each of six rubric questions | Made-up ids are dropped; code does the scoring |
+| **Draft writer** (not an agent) | When a person asks for a draft | Subject, body, cited evidence ids | Cites this lead's evidence, no links or contacts, length limit |
+
+### The research workflow
+
+The graph is in [`lead_workflow.py`](apps/api/app/workflows/lead_workflow.py).
+
+| Node | Who works | What happens |
+|---|---|---|
+| `start` | Code | Saves imported facts as evidence and reads the home page |
+| `decide` | AI | Sees the newest page, unread links, evidence and notes, then picks one action |
+| `act` | Code | Reads the page or checks the evidence. A rejection becomes a note the agent sees next |
+| `qualify` | Code, then AI | Re-checks "not seen" claims against all pages, then asks the rubric questions |
+| `score` | Code | Turns the saved answers into points and a status |
+
+If there is no readable website, `start` goes straight to `qualify`.
+
+**Limits per lead:** 10 steps, 6 pages (a campaign can set fewer), 120 seconds of research, and
+50,000 AI tokens for research out of 60,000. Scoring is never blocked by the token share.
+
+### One turn of the loop
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as Graph
+    participant B as Budget gate
+    participant M as Model
+    participant S as Website
+    participant DB as PostgreSQL
+    G->>B: decide (step n)
+    B->>DB: saved answer for this step?
+    B->>DB: reserve the largest possible cost
+    B->>M: prompt, with page text marked untrusted
+    M-->>B: one action
+    B->>DB: record answer and real cost
+    alt fetch_page
+        G->>S: safe fetch
+        G->>DB: store page, contacts masked
+    else record_evidence
+        G->>G: check each quote
+        G->>DB: keep what passes
+    end
+    G->>DB: checkpoint
+```
+
+### When something goes wrong
+
+| Problem | What the orchestration does |
+|---|---|
+| Answer does not match the schema | Asks again, three attempts in all |
+| Provider refuses | Tries OpenRouter if a key is set; waits and retries; then **pauses the run** |
+| Budget or daily quota reached | **Pauses the run** with the reason. A person resumes it |
+| Any other error on a lead | Retries after 10 s and 60 s, then marks the lead failed |
+| Worker dies | Another worker claims the job after the lease ends and continues from the checkpoint |
+| Person pauses or cancels | The graph stops before its next node |
 
 ---
 
