@@ -248,6 +248,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaign_id}/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discover Places */
+        post: operations["discover_places_api_v1_campaigns__campaign_id__discover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leads/{lead_id}": {
         parameters: {
             query?: never;
@@ -820,6 +837,17 @@ export interface components {
             ai_cost_usd: string;
             /** Campaigns */
             campaigns: components["schemas"]["RecentCampaign"][];
+        };
+        /** DiscoverOut */
+        DiscoverOut: {
+            /** Found */
+            found: number;
+            /** Added */
+            added: number;
+            /** Merged */
+            merged: number;
+            /** Flagged */
+            flagged: number;
         };
         /** DraftEdit */
         DraftEdit: {
@@ -1976,6 +2004,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AddOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_places_api_v1_campaigns__campaign_id__discover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverOut"];
                 };
             };
             /** @description Validation Error */

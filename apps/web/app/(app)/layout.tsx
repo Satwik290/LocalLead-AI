@@ -34,6 +34,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
       <main className="mx-auto grid w-full max-w-5xl gap-6 p-4">{children}</main>
+      <footer className="mx-auto max-w-5xl p-4 text-xs text-muted-foreground">
+        Some business data ©{" "}
+        <a className="underline" href="https://www.openstreetmap.org/copyright">
+          OpenStreetMap contributors
+        </a>{" "}
+        (ODbL)
+      </footer>
     </>
   );
 }

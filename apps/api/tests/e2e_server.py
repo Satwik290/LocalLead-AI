@@ -11,8 +11,10 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.modules.discovery.osm import load
 
 PORT = 8001
 
@@ -38,6 +40,8 @@ def reset() -> None:
             )
         ).scalar()
         c.execute(text(f"truncate {names} restart identity cascade"))
+    with Session(engine) as s, s.begin():
+        load(s, Path(__file__).parent / "fixtures" / "puri.osm", "IN")
     engine.dispose()
 
 

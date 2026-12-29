@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { Discover } from "@/components/discover";
 import { Field, Problem } from "@/components/field";
 import { ImportLeads } from "@/components/import-leads";
 import { LeadTable } from "@/components/lead-table";
@@ -54,6 +55,7 @@ export default function CampaignPage() {
     <>
       <h1 className="text-2xl font-semibold">{campaign.data.name}</h1>
       <ImportLeads campaignId={id} onDone={reload} />
+      <Discover campaignId={id} onDone={reload} />
 
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-2">
         <h2 className="text-lg font-semibold sm:col-span-2">Add one business</h2>
