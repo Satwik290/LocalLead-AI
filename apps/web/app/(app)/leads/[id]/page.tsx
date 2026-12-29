@@ -58,7 +58,7 @@ export default function LeadPage() {
         {score && (
           <p>
             Score <b data-testid="score" className="text-5xl font-black">{score.total.toFixed(2)}</b>{" "}
-            <b data-testid="qualification">{label(score.status)}</b>
+            <b key={score.status} data-testid="qualification" className="stamp" data-verdict={score.status}>{label(score.status)}</b>
           </p>
         )}
       </header>

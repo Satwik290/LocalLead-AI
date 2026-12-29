@@ -111,7 +111,11 @@ h2,
 .brand,
 .stat,
 .band strong,
-.agent-graph b {
+.agent-graph b,
+.hero,
+.headline,
+.ticker,
+.stamp {
   font-family: var(--font-anton), sans-serif;
   font-weight: 400;
   text-transform: uppercase;
@@ -124,6 +128,10 @@ main h1 {
 main h2 {
   font-size: 2rem;
   line-height: 1.1;
+}
+main .panel h1 {
+  font-size: 2.75rem;
+  overflow-wrap: normal;
 }
 .brand {
   font-size: 1.5rem;
@@ -296,13 +304,88 @@ main h2 {
 
 }
 
+.hero {
+  overflow: hidden;
+  font-size: clamp(3.5rem, 11vw, 9rem);
+  line-height: 1.02;
+}
+.hero li:nth-child(1) { color: #7fb8ff; }
+.hero li:nth-child(2) { color: #9cf06a; }
+.hero li:nth-child(3) { color: #ff8fd0; }
+.hero li:nth-child(4) { color: #ffd23f; }
+.hero li:nth-child(5) { color: #ff6a2b; }
+
+.headline {
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.1;
+}
+.headline em {
+  color: var(--signal);
+  font-style: normal;
+}
+/* Two copies side by side; moving by one copy loops without a seam. */
+.ticker {
+  display: flex;
+  overflow: hidden;
+  background: #9cf06a;
+  color: #10100e;
+  font-size: 1.75rem;
+  white-space: nowrap;
+}
+.ticker ul {
+  display: flex;
+  flex: none;
+  min-width: 100%;
+  justify-content: space-around;
+  animation: roll 30s linear infinite;
+}
+.ticker li {
+  padding: 0.25rem 1.5rem;
+}
+.ticker b {
+  font-weight: 400;
+  background: #10100e;
+  color: #9cf06a;
+  padding-inline: 0.4rem;
+}
+.ticker:hover ul {
+  animation-play-state: paused;
+}
+
+/* The verdict lands like a rubber stamp. */
+.stamp {
+  display: inline-block;
+  rotate: -6deg;
+  border: 4px double currentColor;
+  padding: 0.25rem 0.75rem;
+  color: #ffd23f;
+  font-size: 1.75rem;
+  animation: stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.stamp[data-verdict="QUALIFIED"] { color: #9cf06a; }
+.stamp[data-verdict*="DISQUALIFIED"], .stamp[data-verdict="REJECTED"] { color: var(--destructive); }
+
+@keyframes roll {
+  to {
+    translate: -100% 0;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+
 @keyframes march {
   to {
     background-position: 34px 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .agent-graph li {
+  .agent-graph li,
+  .ticker ul,
+  .stamp {
     animation: none !important;
   }
 }

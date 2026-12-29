@@ -18,6 +18,7 @@ test("the agent's steps and the pipeline reflect real work", async ({ page }) =>
   await expect(steps.nth(4)).toContainText("your turn");
 
   await page.goto("/dashboard");
+  await expect(page.getByTestId("headline")).toHaveText("1 business on the line. No drafts waiting.");
   const pipeline = page.getByRole("region", { name: "Pipeline" });
   // The entrance animation once erased the band colour: black text on black.
   await expect(page.locator(".band").first()).toHaveCSS("background-color", "rgb(255, 246, 220)");
