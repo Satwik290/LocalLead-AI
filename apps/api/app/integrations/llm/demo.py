@@ -16,6 +16,8 @@ _EVIDENCE = re.compile(r"\[([0-9a-f-]{36})\] (\w+) \| (\w+) \|")
 _FACTS = [
     ("Call us to reserve your room", "Rooms are reserved by phone"),
     ("To book a room, telephone the front desk", "Bookings are taken by telephone"),
+    ("Book and pay online", "Online booking is offered"),
+    ("Send us an enquiry with the form below", "Enquiries are taken by a web form"),
 ]
 
 
@@ -53,7 +55,8 @@ class DemoLLM:
         rooms = re.search(r"Links not read yet:\n(?:.*\n)*?(\S+/rooms)\b", prompt)
         if rooms:
             return AgentStep(action="fetch_page", url=rooms.group(1))
-        if "online_booking |" in prompt and "not seen" not in prompt:
+        booked = "Online booking is offered" in prompt
+        if "online_booking |" in prompt and "not seen" not in prompt and not booked:
             absent = EvidenceDraft(kind="absence", topic="online_booking", claim="")
             return AgentStep(action="record_evidence", items=[absent])
         return AgentStep(action="finish")
@@ -76,6 +79,18 @@ class DemoLLM:
             "service_match": "A booking website fits this business",
             "problem_match": "Booking only by phone is the problem solved",
         }
+        if "Online booking is offered" in prompt:
+            choices |= {"need_visible": "none", "current_solution": "strong",
+                        "service_match": "weak", "problem_match": "weak"}  # fmt: skip
+            reasons |= {"need_visible": "Customers can already book online",
+                        "current_solution": "Online booking is offered",
+                        "service_match": "The business already has what is sold",
+                        "problem_match": "The problem solved was not found"}  # fmt: skip
+        elif "Enquiries are taken by a web form" in prompt:
+            choices |= {"need_visible": "some", "current_solution": "basic",
+                        "service_match": "weak", "problem_match": "partial"}  # fmt: skip
+            reasons |= {"need_visible": "Enquiries are possible, booking is not",
+                        "current_solution": "A basic enquiry form exists"}  # fmt: skip
         return RubricAnswers(
             **{
                 k: {"choice": v, "evidence_ids": cited, "reason": reasons[k]}

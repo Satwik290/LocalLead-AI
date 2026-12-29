@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.demo.example
 .superpowers/
 evaluation/private/
 __pycache__/

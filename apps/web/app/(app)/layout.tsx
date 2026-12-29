@@ -16,6 +16,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data: me } = useLoad<Schema<"Session_">>("/users/me");
 
+  const demo = useLoad<{ demo: boolean }>("/demo").data?.demo;
+
   const more = useRef<HTMLDivElement>(null);
 
   async function logOut() {
@@ -56,6 +58,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
       <div className="min-w-0">
+        {demo && (
+          <p role="status" className="mx-auto max-w-6xl p-4 pb-0 text-sm font-bold md:px-8">
+            Read-only demo. Every business here is made up, and the AI answers are scripted.
+          </p>
+        )}
         <Motion key={path} className="mx-auto grid w-full max-w-6xl gap-8 p-4 md:p-8">
           {children}
         </Motion>

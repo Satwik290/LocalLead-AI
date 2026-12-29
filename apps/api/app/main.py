@@ -18,6 +18,9 @@ from app.core.database import engine
 
 health = APIRouter()
 
+# Neither of these writes anything for a guest.
+DEMO_WRITES = ("/api/v1/auth/demo", "/api/v1/auth/logout")
+
 
 @health.get("/health")
 def read_health():
@@ -35,6 +38,9 @@ def create_app() -> FastAPI:
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             if request.headers.get("origin") != get_settings().web_origin:
                 return JSONResponse({"detail": "Wrong origin"}, status_code=403)
+            if get_settings().demo_mode and request.url.path not in DEMO_WRITES:
+                detail = "This is a read-only demo. Run it yourself to make changes"
+                return JSONResponse({"detail": detail}, status_code=403)
         return await call_next(request)
 
     routers = (auth, services, campaigns, leads, research, executions, dashboard, drafts, board)

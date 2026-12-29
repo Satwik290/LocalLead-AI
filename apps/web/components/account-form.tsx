@@ -8,11 +8,24 @@ import SplitText from "@/components/SplitText";
 import { Choice, Field, Problem } from "@/components/field";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { useLoad } from "@/lib/use-load";
 
 export function AccountForm({ creating }: { creating: boolean }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const demo = useLoad<{ demo: boolean }>("/demo").data?.demo;
+
+  async function viewDemo() {
+    setBusy(true);
+    try {
+      await api("/auth/demo", { method: "POST" });
+      router.push("/dashboard");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,6 +44,15 @@ export function AccountForm({ creating }: { creating: boolean }) {
     <main className="mx-auto my-auto grid w-full max-w-6xl items-center gap-10 p-6 lg:grid-cols-[1fr_24rem]">
       <Hero />
       <div className="panel grid gap-4">
+      {demo ? (
+        <>
+          <h1 className="text-3xl font-extrabold">LocalLead AI demo</h1>
+          <p className="text-sm">Read only. Every business in it is made up.</p>
+          <Problem message={error} />
+          <Button onClick={viewDemo} disabled={busy}>View demo</Button>
+        </>
+      ) : (
+      <>
       <SplitText
         tag="h1"
         text={creating ? "Create your account" : "Log in to LocalLead AI"}
@@ -69,6 +91,8 @@ export function AccountForm({ creating }: { creating: boolean }) {
       <Link className="text-sm underline" href={creating ? "/login" : "/register"}>
         {creating ? "I already have an account" : "Create an account"}
       </Link>
+      </>
+      )}
       </div>
     </main>
   );
