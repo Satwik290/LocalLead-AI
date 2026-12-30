@@ -138,14 +138,23 @@ def test_nearest_centre_weighted_by_reach(owner_engine, tmp_path):
     }
 
 
-def test_english_name_wins_and_unnamed_centres_are_ignored(owner_engine, tmp_path):
+@pytest.mark.parametrize(
+    "names,expected",
+    [
+        ({"name": "Bhubaneswar", "name:en": "Bhubaneshwar"}, "Bhubaneswar"),
+        ({"name": "S\u00e3o Paulo", "name:en": "Sao Paulo"}, "S\u00e3o Paulo"),
+        ({"name": "\u0b2a\u0b41\u0b30\u0b40", "name:en": "Puri"}, "Puri"),
+        ({"name": "\u0b2a\u0b41\u0b30\u0b40"}, "\u0b2a\u0b41\u0b30\u0b40"),
+    ],
+)
+def test_city_name_is_the_local_one_when_in_latin_letters(owner_engine, tmp_path, names, expected):
     path = osm_at(
         tmp_path,
-        (20.00, 85.00, {"place": "town"}),
-        (20.05, 85.00, {"place": "city", "name": "ପୁରୀ", "name:en": "Puri"}),
+        (20.00, 85.00, {"place": "town"}),  # no name: ignored
+        (20.05, 85.00, {"place": "city"} | names),
         hotel(20.00, 85.00, "A"),
     )
-    assert cities(owner_engine, path) == {"A": "Puri"}
+    assert cities(owner_engine, path) == {"A": expected}
 
 
 def test_a_file_with_no_cities_keeps_what_was_loaded(owner_engine, tmp_path):

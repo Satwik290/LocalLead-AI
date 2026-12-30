@@ -1,6 +1,7 @@
 """Read a downloaded OpenStreetMap extract into the places table."""
 
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from math import cos, hypot, radians
 from pathlib import Path
@@ -90,13 +91,21 @@ def _cell(lat: float, lon: float) -> tuple[int, int]:
     return int(lat // CELL), int(lon // CELL)
 
 
+def _city_name(tags: dict[str, str]) -> str:
+    """The local name if it is in Latin letters, else the English one."""
+    local = _first(tags, "name")
+    if local and all(unicodedata.name(c, "").startswith("LATIN") for c in local if c.isalpha()):
+        return local
+    return _first(tags, "name:en", "name")
+
+
 def _centres(path: Path) -> dict:
     """The file's named cities and towns, in grid cells."""
     grid = defaultdict(list)
     for node in osmium.FileProcessor(str(path)).with_filter(osmium.filter.KeyFilter("place")):
         tags = dict(node.tags)
         reach = REACH_KM.get(tags.get("place"))
-        name = _first(tags, "name:en", "name")[: MAX_LENGTH["city"]].strip()
+        name = _city_name(tags)[: MAX_LENGTH["city"]].strip()
         if reach and name and node.is_node():
             grid[_cell(node.lat, node.lon)].append((name, node.lat, node.lon, reach))
     return grid

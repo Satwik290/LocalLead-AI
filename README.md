@@ -296,9 +296,14 @@ is sent: public page text with contacts masked, and your service profile.
 .venv\Scripts\python -m app.discovery load path\to\region-latest.osm.pbf --country IN
 ```
 
-It prints how many businesses it found per city and category, and replaces what was loaded for that
-country before. The cities are listed in `app/modules/discovery/places.json`. Each campaign then has a
-**Find businesses** button.
+It prints how many cities and towns it found and the number of businesses per category, and replaces
+what was loaded for that country before. Each campaign then has a **Find businesses** button.
+
+Cities come from the map file itself. Each business goes to the nearest city (within 20 km) or town
+(within 8 km); one out of reach of both is left out. So city edges are approximate. A city has one
+spelling (the map's local name if in Latin letters, else its English one), and two towns with the
+same name are treated as one. India's eastern zone (December 2026 extract) loaded 18,705 businesses
+in 543 cities and towns in about 12 seconds on a Windows 11 PC.
 
 > ⚖️ Data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 > Check the share-alike terms before publishing any of it.
@@ -468,8 +473,8 @@ shown is an estimate from list prices.
 <details>
 <summary><b>Does it work outside India?</b></summary>
 
-The data loader takes a `--country` flag and reads city lists from `places.json`. Any city can be
-added, though the cities list is hand-edited today.
+The data loader takes a `--country` flag and reads cities and towns from the map file, so any
+country's extract can be loaded without editing anything.
 </details>
 
 <details>

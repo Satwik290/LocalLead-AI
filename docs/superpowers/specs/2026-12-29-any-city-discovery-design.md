@@ -19,7 +19,7 @@ This replaces "filtered to the four cities" in section 5.8 of the
 
 - `python -m app.discovery load FILE.osm.pbf --country IN` stays the same command.
 - The loader first reads the file's `place=city` and `place=town` points and their names
-  (`name:en`, else `name`), then the businesses.
+  (`name` if it is in Latin letters, else `name:en`, else `name`), then the businesses.
 - Each business goes to the closest centre within reach: 20 km for a city, 8 km for a town.
   Closeness is distance divided by that reach, so a city draws from further than a town.
   A business out of reach of every centre is left out. The two distances are first guesses,

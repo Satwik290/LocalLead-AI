@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Reach: 20 km for `place=city`, 8 km for `place=town`. Closeness is distance divided by reach.
-- City name is `name:en`, else `name`.
+- City name is `name` if in Latin letters, else `name:en`, else `name`.
 - `python -m app.discovery load FILE.osm.pbf --country IN` is unchanged.
 - No public OpenStreetMap services; the app never downloads the file.
 - No city or country values in code.
