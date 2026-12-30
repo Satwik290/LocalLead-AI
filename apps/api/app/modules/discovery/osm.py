@@ -1,19 +1,21 @@
 """Read a downloaded OpenStreetMap extract into the places table."""
 
-import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from math import cos, hypot, radians
 from pathlib import Path
 
 import osmium
-from sqlalchemy import delete
+from sqlalchemy import delete, insert
 from sqlalchemy.orm import Session
 
 from app.models import Place
 from app.modules.leads.importer import MAX_LENGTH, LeadRow, check_row
 from app.modules.leads.normalise import normalise_phone
 
-CITIES = Path(__file__).with_name("places.json")
+REACH_KM = {"city": 20, "town": 8}
+CELL = 0.5  # degrees: wider than the longest reach up to 68 degrees of latitude
+BATCH = 5000
 # First match wins, so named shop kinds come before "any shop".
 CATEGORIES = (
     ("hotel", "tourism", {"hotel", "guest_house", "motel"}),
@@ -84,18 +86,42 @@ def _point(element) -> tuple[float, float] | None:
     return sum(p[0] for p in found) / len(found), sum(p[1] for p in found) / len(found)
 
 
-def _city(boxes: dict, point: tuple[float, float]) -> str | None:
+def _cell(lat: float, lon: float) -> tuple[int, int]:
+    return int(lat // CELL), int(lon // CELL)
+
+
+def _centres(path: Path) -> dict:
+    """The file's named cities and towns, in grid cells."""
+    grid = defaultdict(list)
+    for node in osmium.FileProcessor(str(path)).with_filter(osmium.filter.KeyFilter("place")):
+        tags = dict(node.tags)
+        reach = REACH_KM.get(tags.get("place"))
+        name = _first(tags, "name:en", "name")[: MAX_LENGTH["city"]].strip()
+        if reach and name and node.is_node():
+            grid[_cell(node.lat, node.lon)].append((name, node.lat, node.lon, reach))
+    return grid
+
+
+def _city(grid: dict, point: tuple[float, float]) -> str | None:
     lat, lon = point
-    return next((c for c, (s, w, n, e) in boxes.items() if s <= lat <= n and w <= lon <= e), None)
+    row, col = _cell(lat, lon)
+    best, name = 1.0, None
+    for r in (row - 1, row, row + 1):
+        for c in (col - 1, col, col + 1):
+            for city, at_lat, at_lon, reach in grid.get((r, c), ()):
+                # ponytail: flat-earth distance, fine over 20 km
+                km = 111.2 * hypot(at_lat - lat, (at_lon - lon) * cos(radians(lat)))
+                if km / reach <= best:
+                    best, name = km / reach, city
+    return name
 
 
 def load(session: Session, path: Path, country: str) -> Counter[tuple[str, str]]:
     """Replace the country's places with what the file holds; return counts by city and category."""
-    boxes = json.loads(CITIES.read_text(encoding="utf-8")).get(country)
-    if not boxes:
-        raise ValueError(f"No cities for {country} in places.json")
+    grid = _centres(path)
     session.execute(delete(Place).where(Place.country == country))
     counts: Counter[tuple[str, str]] = Counter()
+    batch: list[dict] = []
     wanted = osmium.filter.KeyFilter("tourism", "amenity", "shop", "office")
     for element in osmium.FileProcessor(str(path)).with_locations().with_filter(wanted):
         tags = dict(element.tags)
@@ -103,27 +129,31 @@ def load(session: Session, path: Path, country: str) -> Counter[tuple[str, str]]
         if not category or not _first(tags, "name:en", "name"):
             continue
         point = _point(element)
-        city = point and _city(boxes, point)
+        city = point and _city(grid, point)
         if not city:
             continue
         row = _row(tags, city, category, country)
         kind = {"n": "node", "w": "way"}[element.type_str()]
-        session.add(
-            Place(
-                osm_id=f"{kind}/{element.id}",
-                country=country,
-                city=row.city,
-                category=row.category,
-                name=row.name,
-                website=row.website,
-                phone=row.phone,
-                email=row.email,
-                address=row.address,
-            )
+        batch.append(
+            {
+                "osm_id": f"{kind}/{element.id}",
+                "country": country,
+                "city": row.city,
+                "category": row.category,
+                "name": row.name,
+                "website": row.website,
+                "phone": row.phone,
+                "email": row.email,
+                "address": row.address,
+            }
         )
         counts[city, category] += 1
+        if len(batch) == BATCH:
+            session.execute(insert(Place), batch)
+            batch = []
     if not counts:
         # Raising undoes the delete: a wrong file must not empty what was loaded.
         raise ValueError("Nothing found: is this the right region's file? Kept what was loaded")
-    session.flush()
+    if batch:
+        session.execute(insert(Place), batch)
     return counts

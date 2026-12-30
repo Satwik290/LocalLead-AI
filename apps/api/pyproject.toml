@@ -39,7 +39,6 @@ build-backend = "setuptools.build_meta"
 include = ["app*"]
 
 [tool.setuptools.package-data]
-"app.modules.discovery" = ["places.json"]
 "app.demo" = ["sites/*/*.html"]
 
 [tool.pytest.ini_options]

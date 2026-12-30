@@ -41,11 +41,6 @@ def test_loading_twice_replaces(owner_engine):
         assert s.scalar(select(func.count()).select_from(Place)) == 4
 
 
-def test_unknown_country_is_refused(owner_engine):
-    with pytest.raises(ValueError, match="places.json"), Session(owner_engine) as s:
-        load(s, FIXTURE, "ZZ")
-
-
 def test_app_role_can_read_places_but_not_write(owner_engine):
     loaded(owner_engine)
     with workspace_session(uuid.uuid4()) as s:
@@ -54,16 +49,24 @@ def test_app_role_can_read_places_but_not_write(owner_engine):
         s.add(Place(osm_id="node/99", country="IN", city="Puri", category="hotel", name="X"))
 
 
-def osm_file(tmp_path, *nodes):
+PURI = (19.80, 85.83, {"place": "city", "name": "Puri"})
+
+
+def osm_at(tmp_path, *nodes):
+    """nodes: (lat, lon, tags)."""
     body = "".join(
-        f'<node id="{n}" lat="19.80" lon="85.83">'
+        f'<node id="{n}" lat="{lat}" lon="{lon}">'
         + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items())
         + "</node>"
-        for n, tags in enumerate(nodes, start=1)
+        for n, (lat, lon, tags) in enumerate(nodes, start=1)
     )
     path = tmp_path / "x.osm"
     path.write_text(f'<?xml version="1.0"?><osm version="0.6">{body}</osm>', encoding="utf-8")
     return path
+
+
+def osm_file(tmp_path, *businesses):
+    return osm_at(tmp_path, *((19.80, 85.83, tags) for tags in businesses), PURI)
 
 
 def test_a_file_with_nothing_keeps_what_was_loaded(owner_engine, tmp_path):
@@ -105,3 +108,49 @@ def test_closed_shops_are_not_businesses(owner_engine, tmp_path):
     )
     with Session(owner_engine) as s, s.begin():
         assert load(s, path, "IN") == {("Puri", "retail"): 1}
+
+
+def hotel(lat, lon, name):
+    return (lat, lon, {"tourism": "hotel", "name": name})
+
+
+def cities(owner_engine, path):
+    with Session(owner_engine) as s, s.begin():
+        load(s, path, "IN")
+        return dict(s.execute(select(Place.name, Place.city)).all())
+
+
+def test_nearest_centre_weighted_by_reach(owner_engine, tmp_path):
+    # 0.09 degrees of latitude is about 10 km.
+    path = osm_at(
+        tmp_path,
+        (20.00, 85.00, {"place": "city", "name": "Bigton"}),
+        (20.09, 85.00, {"place": "town", "name": "Smallby"}),
+        hotel(20.08, 85.00, "By The Town"),
+        hotel(20.05, 85.00, "Halfway"),  # 5.6 km / 20 beats 4.4 km / 8
+        hotel(19.85, 85.00, "Edge Of City"),  # 17 km
+        hotel(19.70, 85.00, "Far Away"),  # 33 km
+    )
+    assert cities(owner_engine, path) == {
+        "By The Town": "Smallby",
+        "Halfway": "Bigton",
+        "Edge Of City": "Bigton",
+    }
+
+
+def test_english_name_wins_and_unnamed_centres_are_ignored(owner_engine, tmp_path):
+    path = osm_at(
+        tmp_path,
+        (20.00, 85.00, {"place": "town"}),
+        (20.05, 85.00, {"place": "city", "name": "ପୁରୀ", "name:en": "Puri"}),
+        hotel(20.00, 85.00, "A"),
+    )
+    assert cities(owner_engine, path) == {"A": "Puri"}
+
+
+def test_a_file_with_no_cities_keeps_what_was_loaded(owner_engine, tmp_path):
+    loaded(owner_engine)
+    with pytest.raises(ValueError, match="Kept"), Session(owner_engine) as s, s.begin():
+        load(s, osm_at(tmp_path, hotel(19.80, 85.83, "A")), "IN")
+    with Session(owner_engine) as s:
+        assert s.scalar(select(func.count()).select_from(Place)) == 4

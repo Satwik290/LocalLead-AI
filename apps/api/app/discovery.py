@@ -1,6 +1,7 @@
 """Load OpenStreetMap places.  python -m app.discovery load FILE.osm.pbf --country IN"""
 
 import argparse
+from collections import Counter
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -24,8 +25,12 @@ def main() -> None:
             counts = load(session, args.file, args.country.upper())
     except ValueError as e:
         raise SystemExit(str(e)) from None
-    for (city, category), n in sorted(counts.items()):
-        print(f"{city:15} {category:22} {n}")
+    totals: Counter[str] = Counter()
+    for (_, category), n in counts.items():
+        totals[category] += n
+    print(f"{len({city for city, _ in counts})} cities and towns")
+    for category, n in sorted(totals.items()):
+        print(f"{category:22} {n}")
 
 
 if __name__ == "__main__":
