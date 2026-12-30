@@ -8,5 +8,6 @@
  <node id="6" lat="19.812" lon="85.842"><tag k="tourism" v="hotel"/></node>
  <node id="7" lat="28.600" lon="77.200"><tag k="tourism" v="hotel"/><tag k="name" v="Delhi Inn"/></node>
  <node id="8" lat="19.813" lon="85.843"><tag k="amenity" v="bench"/><tag k="name" v="A Bench"/></node>
+ <node id="10" lat="19.810" lon="85.835"><tag k="place" v="city"/><tag k="name" v="Puri"/></node>
  <way id="9"><nd ref="2"/><nd ref="3"/><tag k="tourism" v="guest_house"/><tag k="name" v="Sea View Lodge"/></way>
 </osm>
