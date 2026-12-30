@@ -161,7 +161,7 @@ def load(session: Session, path: Path, country: str) -> Counter[tuple[str, str]]
             session.execute(insert(Place), batch)
             batch = []
     if not counts:
-        # Raising undoes the delete: a wrong file must not empty what was loaded.
+        # Raising undoes the delete: a file with nothing in reach must not empty what was loaded.
         raise ValueError("Nothing found: is this the right region's file? Kept what was loaded")
     if batch:
         session.execute(insert(Place), batch)

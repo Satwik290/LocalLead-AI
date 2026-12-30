@@ -305,6 +305,10 @@ spelling (the map's local name if in Latin letters, else its English one), and t
 same name are treated as one. India's eastern zone (December 2026 extract) loaded 18,705 businesses
 in 543 cities and towns in about 12 seconds on a Windows 11 PC.
 
+Limits: a whole-country file has not been tried and may need more than 10 GB of memory, so prefer
+zone extracts. Check the file and `--country` before loading: any extract with cities replaces that
+country's places. Accented names must be typed with their accents.
+
 > ⚖️ Data © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 > Check the share-alike terms before publishing any of it.
 
